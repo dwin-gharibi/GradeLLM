@@ -1,0 +1,191 @@
+name: gradellm
+
+x-backend-env: &backend-env
+  DJANGO_SETTINGS_MODULE: config.settings.dev
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-dev-only-not-a-real-secret}
+  DJANGO_DEBUG: "true"
+  GRADELLM_ALLOW_REGISTRATION: ${GRADELLM_ALLOW_REGISTRATION:-true}
+  GRADELLM_ALLOW_PASSWORD_LOGIN: ${GRADELLM_ALLOW_PASSWORD_LOGIN:-true}
+  GRADELLM_ALLOW_PASSWORD_RESET: ${GRADELLM_ALLOW_PASSWORD_RESET:-true}
+  GRADELLM_ALLOW_KEY_LOGIN: ${GRADELLM_ALLOW_KEY_LOGIN:-true}
+  DJANGO_ALLOWED_HOSTS: "*"
+  DATABASE_URL: postgres://gradellm:gradellm@postgres:5432/gradellm
+  CELERY_BROKER_URL: redis://redis:6379/0
+  CELERY_RESULT_BACKEND: redis://redis:6379/1
+  REDIS_URL: redis://redis:6379/2
+  GRADELLM_METRICS_NETWORKS: 127.0.0.0/8,::1,172.16.0.0/12
+  CORS_ALLOWED_ORIGINS: http://localhost:3000
+  GRADELLM_SANDBOX_PROVIDER: none
+  GRADELLM_AGENT_MODEL: ${GRADELLM_AGENT_MODEL:-}
+  GRADELLM_AGENT_MEDIA_KINDS: ${GRADELLM_AGENT_MEDIA_KINDS:-}
+  GRADELLM_AGENT_SANDBOX_TARGETS: ${GRADELLM_AGENT_SANDBOX_TARGETS:-}
+  GRADELLM_SANDBOX_IMAGE: gradellm/sandbox:latest
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+  GRADELLM_DEFAULT_JUDGES: ${GRADELLM_DEFAULT_JUDGES:-claude}
+
+x-worker-health: &worker-health
+  test: ["CMD", "python", "-m", "gradellm.core.healthcheck", "worker"]
+  interval: 30s
+  timeout: 25s
+  start_period: 45s
+  retries: 3
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: gradellm
+      POSTGRES_PASSWORD: gradellm
+      POSTGRES_DB: gradellm
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gradellm"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    ports: ["5432:5432"]
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    ports: ["6379:6379"]
+
+  sandbox-image:
+    build:
+      context: .
+      dockerfile: infra/docker/sandbox.Dockerfile
+    image: gradellm/sandbox:latest
+    user: "0:0"
+    volumes:
+      - ${GRADELLM_SANDBOX_ROOT:-/var/tmp/gradellm-sandbox}:/sandbox-root
+    command: ["sh", "-c", "mkdir -p /sandbox-root && chmod 1777 /sandbox-root"]
+    restart: "no"
+
+  api:
+    build:
+      context: .
+      dockerfile: infra/docker/backend.Dockerfile
+    image: gradellm/backend:dev
+    environment: *backend-env
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py runserver 0.0.0.0:8000"
+    volumes:
+      - ./backend:/app
+      - media-data:/app/mediafiles
+    ports: ["8000:8000"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+
+  worker-evaluation:
+    image: gradellm/backend:dev
+    environment:
+      <<: *backend-env
+      GRADELLM_WORKER_POOL: evaluation
+    healthcheck: *worker-health
+    command: celery -A config worker --loglevel=info --queues=evaluation --concurrency=4
+    volumes:
+      - ./backend:/app
+      - media-data:/app/mediafiles
+    depends_on:
+      api: {condition: service_healthy}
+
+  worker-runner:
+    image: gradellm/backend:dev
+    environment:
+      <<: *backend-env
+      GRADELLM_WORKER_POOL: runner
+      GRADELLM_SANDBOX_PROVIDER: ${GRADELLM_RUNNER_PROVIDER:-docker}
+      GRADELLM_OPENSANDBOX_DRIVERS: ${GRADELLM_OPENSANDBOX_DRIVERS:-}
+      GRADELLM_OPENSANDBOX_URL: ${GRADELLM_OPENSANDBOX_URL:-}
+      GRADELLM_OPENSANDBOX_API_KEY: ${GRADELLM_OPENSANDBOX_API_KEY:-}
+      GRADELLM_OPENSANDBOX_IMAGE: ${GRADELLM_OPENSANDBOX_IMAGE:-}
+      GRADELLM_KUBERNETES_NAMESPACE: ${GRADELLM_KUBERNETES_NAMESPACE:-gradellm-sandboxes}
+      GRADELLM_KUBERNETES_IMAGE: ${GRADELLM_KUBERNETES_IMAGE:-}
+      GRADELLM_KUBERNETES_RUNTIME_CLASS: ${GRADELLM_KUBERNETES_RUNTIME_CLASS:-}
+      GRADELLM_KUBERNETES_ISOLATION_VERIFIED: "${GRADELLM_KUBERNETES_ISOLATION_VERIFIED:-0}"
+      GRADELLM_RESEARCH_ENABLED: ${GRADELLM_RESEARCH_ENABLED:-false}
+      GRADELLM_RESEARCH_TENANTS: ${GRADELLM_RESEARCH_TENANTS:-}
+      GRADELLM_RESEARCH_MAX_CALLS: ${GRADELLM_RESEARCH_MAX_CALLS:-6}
+      TAVILY_API_KEY: ${TAVILY_API_KEY:-}
+      EXA_API_KEY: ${EXA_API_KEY:-}
+      FIRECRAWL_API_KEY: ${FIRECRAWL_API_KEY:-}
+      GRADELLM_SANDBOX_WORKDIR_ROOT: ${GRADELLM_SANDBOX_ROOT:-/var/tmp/gradellm-sandbox}
+    group_add: ["${DOCKER_GROUP_ID:-999}"]
+    healthcheck: *worker-health
+    command: celery -A config worker --loglevel=info --queues=runner,agent --concurrency=2 --max-tasks-per-child=25
+    volumes:
+      - ./backend:/app
+      - media-data:/app/mediafiles
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${GRADELLM_SANDBOX_ROOT:-/var/tmp/gradellm-sandbox}:${GRADELLM_SANDBOX_ROOT:-/var/tmp/gradellm-sandbox}
+    depends_on:
+      api: {condition: service_healthy}
+      sandbox-image: {condition: service_completed_successfully}
+
+  worker-grader:
+    image: gradellm/backend:dev
+    environment:
+      <<: *backend-env
+      GRADELLM_WORKER_POOL: grader
+    healthcheck: *worker-health
+    command: celery -A config worker --loglevel=info --queues=grader --concurrency=8
+    volumes:
+      - ./backend:/app
+      - media-data:/app/mediafiles
+    depends_on:
+      api: {condition: service_healthy}
+
+  worker-general:
+    image: gradellm/backend:dev
+    environment:
+      <<: *backend-env
+      GRADELLM_WORKER_POOL: general
+    healthcheck: *worker-health
+    command: celery -A config worker --loglevel=info --queues=default,integrations,exports --concurrency=4
+    volumes:
+      - ./backend:/app
+      - media-data:/app/mediafiles
+    depends_on:
+      api: {condition: service_healthy}
+
+  beat:
+    image: gradellm/backend:dev
+    environment: *backend-env
+    healthcheck:
+      test: ["CMD", "python", "-m", "gradellm.core.healthcheck", "beat"]
+      interval: 30s
+      timeout: 25s
+      start_period: 45s
+      retries: 3
+    command: celery -A config beat --loglevel=info --scheduler django_celery_beat.schedulers:DatabaseScheduler
+    volumes:
+      - ./backend:/app
+    depends_on:
+      api: {condition: service_healthy}
+
+  frontend:
+    build:
+      context: .
+      dockerfile: infra/docker/frontend.Dockerfile
+    image: gradellm/frontend:dev
+    environment:
+      API_UPSTREAM: http://api:8000
+    ports: ["3000:3000"]
+    depends_on:
+      api: {condition: service_healthy}
+
+volumes:
+  postgres-data:
+  redis-data:
+  media-data:
