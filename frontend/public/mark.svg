@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="GradeLLM">
+<title>GradeLLM</title>
+      <path fill="#0f977f" d="M3 23 49 3l1 23 12-5-14 38L19 47 3 59Z"/>
+      <path fill="#91f4c7" d="M3 23 49 3v23Z"/>
+      <path fill="#3bd39e" d="m3 23 46 3-30 21Z"/>
+      <path fill="#60e3b2" d="m19 47 30-21-1 33Z"/>
+      <path fill="#1bba8e" d="m3 23 16 24L3 59Z"/>
+      <path fill="#09816b" d="m19 47 10-11-26-13Z"/>
+</svg>
