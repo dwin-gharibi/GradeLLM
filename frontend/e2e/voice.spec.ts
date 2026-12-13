@@ -10,6 +10,7 @@ const test = base.extend({
       args: [
         ...(launchOptions.args ?? []),
         "--use-fake-device-for-media-stream",
+        "--use-fake-ui-for-media-stream",
       ],
     });
     try {
