@@ -1,0 +1,71 @@
+[
+  {
+    "case_id": "py-clean-inventory",
+    "criterion_key": "correctness",
+    "criterion_title": "Correctness",
+    "criterion_description": "Code implements inventory add/remove/total with validation.",
+    "max_score": 10.0,
+    "expected_score_range": [6.0, 10.0],
+    "expected_pass": true,
+    "excerpts": [
+      {
+        "path": "inventory.py",
+        "content": "class Inventory:\n    def add(self, sku: str, qty: int) -> None:\n        if qty < 0:\n            raise ValueError('negative')\n"
+      }
+    ],
+    "facts": [
+      {"key": "tests.defined.pass_ratio.inventory", "kind": "metric", "normalized": 1.0, "summary": "5/5 tests passed"},
+      {"key": "tests.defined.passed", "kind": "metric", "value": 5, "summary": "5/5 tests passed"}
+    ]
+  },
+  {
+    "case_id": "py-failing-tests",
+    "criterion_key": "correctness",
+    "criterion_title": "Correctness",
+    "criterion_description": "Code implements inventory add/remove/total.",
+    "max_score": 10.0,
+    "expected_score_range": [0.0, 5.9],
+    "expected_pass": false,
+    "excerpts": [
+      {"path": "inventory.py", "content": "def add(x, y): pass\n"}
+    ],
+    "facts": [
+      {"key": "tests.defined.pass_ratio.inventory", "kind": "metric", "normalized": 0.0, "summary": "0/4 tests passed"},
+      {"key": "tests.defined.failed", "kind": "violation", "value": 4, "summary": "4/4 tests failed"}
+    ]
+  },
+  {
+    "case_id": "doc-comprehensive-readme",
+    "criterion_key": "documentation",
+    "criterion_title": "Documentation",
+    "criterion_description": "README documents setup, usage, and testing.",
+    "max_score": 10.0,
+    "expected_score_range": [6.0, 10.0],
+    "expected_pass": true,
+    "excerpts": [
+      {
+        "path": "README.md",
+        "content": "# Project\n\n## Setup\nRun `pip install -r requirements.txt`.\n\n## Usage\nRun `python main.py`.\n\n## Testing\nRun `pytest`.\n"
+      }
+    ],
+    "facts": [
+      {"key": "md.heading_count", "kind": "metric", "value": 4, "normalized": 1.0, "summary": "4 sections present"}
+    ]
+  },
+  {
+    "case_id": "doc-empty",
+    "criterion_key": "documentation",
+    "criterion_title": "Documentation",
+    "criterion_description": "README documents setup and usage.",
+    "max_score": 10.0,
+    "expected_score_range": [0.0, 5.9],
+    "expected_pass": false,
+    "excerpts": [
+      {"path": "README.md", "content": "TODO"}
+    ],
+    "facts": [
+      {"key": "md.heading_count", "kind": "metric", "value": 0, "normalized": 0.0, "summary": "0 headings"},
+      {"key": "doc.missing", "kind": "violation", "value": 1, "summary": "Documentation is empty"}
+    ]
+  }
+]
