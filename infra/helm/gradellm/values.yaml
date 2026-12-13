@@ -1,0 +1,285 @@
+nameOverride: ""
+fullnameOverride: ""
+
+image:
+  registry: ghcr.io
+  repository: dwin-gharibi/gradellm/backend
+  tag: ""
+  digest: ""
+  pullPolicy: IfNotPresent
+  pullSecrets: []
+
+frontend:
+  image:
+    repository: dwin-gharibi/gradellm/frontend
+    tag: ""
+  replicaCount: 3
+  autoscaling:
+    enabled: false
+    minReplicas: 3
+    maxReplicas: 20
+    targetCPUUtilizationPercentage: 70
+    behavior:
+      scaleDown: {stabilizationWindowSeconds: 300}
+  podDisruptionBudget:
+    enabled: true
+    maxUnavailable: 1
+  resources:
+    requests: {cpu: 100m, memory: 192Mi}
+    limits: {memory: 512Mi}
+
+sandbox:
+  image:
+    repository: dwin-gharibi/gradellm/sandbox
+    tag: ""
+  provider: docker
+  workerImage: ""
+  kubernetes:
+    kubeconfigSecret: ""
+    namespace: ""
+    runtimeClass: ""
+    image: ""
+    isolationVerified: false
+  opensandbox:
+    existingSecret: ""
+    keys:
+      - GRADELLM_OPENSANDBOX_URL
+      - GRADELLM_OPENSANDBOX_API_KEY
+      - GRADELLM_OPENSANDBOX_IMAGE
+  controlPlaneEgress: []
+  workdirRoot: /var/tmp/gradellm-sandbox
+  runtimeClassName: ""
+  hostSocket:
+    enabled: false
+    path: /var/run/docker.sock
+    groupId: null
+
+api:
+  replicaCount: 3
+  resources:
+    requests: {cpu: 250m, memory: 512Mi}
+    limits: {memory: 1Gi}
+  autoscaling:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 50
+    targetCPUUtilizationPercentage: 70
+    behavior:
+      scaleUp:
+        stabilizationWindowSeconds: 30
+      scaleDown:
+        stabilizationWindowSeconds: 600
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 2
+  workers: 4
+  threads: 4
+  timeoutSeconds: 120
+
+worker:
+  pools:
+    evaluation:
+      queues: "evaluation"
+      replicaCount: 4
+      concurrency: 4
+      resources:
+        requests: {cpu: "1", memory: 1Gi}
+        limits: {memory: 4Gi}
+    runner:
+      queues: "runner"
+      replicaCount: 3
+      concurrency: 2
+      maxTasksPerChild: 25
+      resources:
+        requests: {cpu: "2", memory: 2Gi}
+        limits: {cpu: "4", memory: 8Gi}
+      nodeSelector:
+        gradellm.io/untrusted-workloads: "true"
+      tolerations:
+        - key: gradellm.io/untrusted-workloads
+          operator: Exists
+          effect: NoSchedule
+    grader:
+      queues: "grader"
+      replicaCount: 3
+      concurrency: 12
+      resources:
+        requests: {cpu: 250m, memory: 512Mi}
+        limits: {memory: 2Gi}
+    agent:
+      queues: "agent"
+      replicaCount: 2
+      concurrency: 2
+      maxTasksPerChild: 25
+      resources:
+        requests: {cpu: "1", memory: 2Gi}
+        limits: {cpu: "4", memory: 8Gi}
+      nodeSelector:
+        gradellm.io/untrusted-workloads: "true"
+      tolerations:
+        - key: gradellm.io/untrusted-workloads
+          operator: Exists
+          effect: NoSchedule
+    integrations:
+      queues: "integrations"
+      replicaCount: 2
+      concurrency: 16
+      resources:
+        requests: {cpu: 250m, memory: 384Mi}
+        limits: {memory: 1Gi}
+    exports:
+      queues: "exports"
+      replicaCount: 1
+      concurrency: 2
+      maxTasksPerChild: 10
+      resources:
+        requests: {cpu: 500m, memory: 1Gi}
+        limits: {memory: 6Gi}
+    default:
+      queues: "default"
+      replicaCount: 2
+      concurrency: 8
+      resources:
+        requests: {cpu: 250m, memory: 384Mi}
+        limits: {memory: 1Gi}
+  terminationGracePeriodSeconds: 3660
+  podDisruptionBudget:
+    enabled: true
+    maxUnavailable: 1
+  autoscaling:
+    enabled: false
+    maxReplicas: 50
+    targetCPUUtilizationPercentage: 70
+    behavior:
+      scaleDown:
+        stabilizationWindowSeconds: 600
+        policies:
+          - {type: Percent, value: 20, periodSeconds: 60}
+    keda:
+      enabled: false
+      pollingInterval: 15
+      cooldownPeriod: 300
+      minReplicaCount: 1
+      maxReplicaCount: 100
+      listLength: "20"
+      brokerAddress: ""
+      brokerDatabase: 0
+      enableTLS: false
+      authenticationRef: ""
+
+beat:
+  enabled: true
+  resources:
+    requests: {cpu: 50m, memory: 192Mi}
+    limits: {memory: 512Mi}
+
+migrations:
+  enabled: true
+  backoffLimit: 2
+  activeDeadlineSeconds: 900
+
+ingress:
+  enabled: true
+  className: nginx
+  host: gradellm.example.com
+  tls:
+    enabled: true
+    secretName: gradellm-tls
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "256m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
+
+mail:
+  host: ""
+  port: 587
+  fromAddress: ""
+  existingSecret: ""
+  egressCIDRs: []
+
+networkPolicy:
+  enabled: true
+  allowedEgressCIDRs: []
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1001
+  runAsGroup: 1001
+  fsGroup: 1001
+  seccompProfile: {type: RuntimeDefault}
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+
+config:
+  djangoSettingsModule: config.settings.prod
+  allowedHosts: "gradellm.example.com"
+  trustedProxies: ""
+  corsAllowedOrigins: "https://gradellm.example.com"
+  csrfTrustedOrigins: "https://gradellm.example.com"
+  adminEnabled: "false"
+  logLevel: INFO
+  defaultJudges: "claude"
+  agenticJudges: "claude-agentic"
+  runBudgetUsd: "2.0"
+  autoReleaseGrades: "false"
+  stepCache: "true"
+  maxAssetBytes: "268435456"
+  extraEnv: {}
+
+storage:
+  bucket: "gradellm-submissions"
+  region: "us-east-1"
+  endpoint: ""
+  allowLocal: false
+
+existingSecret: gradellm-secrets
+secretKeys:
+  databaseUrl: DATABASE_URL
+  celeryBrokerUrl: CELERY_BROKER_URL
+  celeryResultBackend: CELERY_RESULT_BACKEND
+  redisUrl: REDIS_URL
+  agentCheckpointDsn: GRADELLM_AGENT_CHECKPOINT_DSN
+  djangoSecretKey: DJANGO_SECRET_KEY
+  anthropicApiKey: ANTHROPIC_API_KEY
+  openrouterApiKey: OPENROUTER_API_KEY
+  awsAccessKeyId: AWS_ACCESS_KEY_ID
+  awsSecretAccessKey: AWS_SECRET_ACCESS_KEY
+
+observability:
+  metrics:
+    enabled: true
+    port: 9100
+    allowedNetworks: "127.0.0.0/8,::1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+    serviceMonitor:
+      enabled: false
+      interval: 30s
+  tracing:
+    enabled: false
+    endpoint: "http://otel-collector:4317"
+    sampleRatio: "0.05"
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+topologySpreadConstraints:
+  enabled: true
+  maxSkew: 1
+
+speechModelClaim: ""
+
+litellm:
+  enabled: false
+  image: ghcr.io/berriai/litellm:v1.113.2@sha256:c4f105ce8091b5db83d35af2a6774002e446ee72b5969761be475cb9f096993a
+  replicas: 2
+  existingSecret: gradellm-litellm
+  resources:
+    requests: {cpu: 250m, memory: 384Mi}
+    limits: {cpu: "2", memory: 1Gi}

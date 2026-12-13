@@ -1,0 +1,394 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GradeLLM chart values",
+  "description": "Validated at install time so a typo fails fast instead of producing a Deployment that never becomes ready.",
+  "type": "object",
+  "required": [
+    "api",
+    "existingSecret",
+    "image",
+    "storage",
+    "worker"
+  ],
+  "properties": {
+    "mail": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "host": {"type": "string"},
+        "port": {"type": "integer", "minimum": 1, "maximum": 65535},
+        "fromAddress": {"type": "string"},
+        "existingSecret": {"type": "string"},
+        "egressCIDRs": {"type": "array", "items": {"type": "string", "minLength": 3}}
+      }
+    },
+    "existingSecret": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Secret holding DATABASE_URL, CELERY_BROKER_URL, REDIS_URL and DJANGO_SECRET_KEY, with optional CELERY_RESULT_BACKEND. Keep credentials outside the chart."
+    },
+    "image": {
+      "type": "object",
+      "required": [
+        "registry",
+        "repository"
+      ],
+      "properties": {
+        "registry": {
+          "type": "string",
+          "minLength": 1
+        },
+        "repository": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tag": {
+          "type": "string"
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^(sha256:[a-f0-9]{64})?$"
+        },
+        "pullPolicy": {
+          "enum": [
+            "Always",
+            "IfNotPresent",
+            "Never"
+          ]
+        },
+        "pullSecrets": {
+          "type": "array"
+        }
+      }
+    },
+    "api": {
+      "type": "object",
+      "properties": {
+        "replicaCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "workers": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "threads": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "timeoutSeconds": {
+          "type": "integer",
+          "minimum": 30
+        },
+        "autoscaling": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "minReplicas": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "maxReplicas": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "targetCPUUtilizationPercentage": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        },
+        "podDisruptionBudget": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "minAvailable": {
+              "type": [
+                "integer",
+                "string"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "frontend": {
+      "type": "object",
+      "properties": {
+        "replicaCount": {"type": "integer", "minimum": 1},
+        "autoscaling": {"$ref": "#/properties/api/properties/autoscaling"}
+      }
+    },
+    "worker": {
+      "type": "object",
+      "required": [
+        "pools"
+      ],
+      "properties": {
+        "autoscaling": {
+          "type": "object",
+          "properties": {
+            "enabled": {"type": "boolean"},
+            "maxReplicas": {"type": "integer", "minimum": 1},
+            "targetCPUUtilizationPercentage": {"type": "integer", "minimum": 1, "maximum": 100},
+            "keda": {
+              "type": "object",
+              "properties": {
+                "enabled": {"type": "boolean"},
+                "enableTLS": {"type": "boolean"},
+                "brokerDatabase": {"type": "integer", "minimum": 0},
+                "pollingInterval": {"type": "integer", "minimum": 1},
+                "cooldownPeriod": {"type": "integer", "minimum": 0},
+                "minReplicaCount": {"type": "integer", "minimum": 0},
+                "maxReplicaCount": {"type": "integer", "minimum": 1}
+              }
+            }
+          }
+        },
+        "terminationGracePeriodSeconds": {
+          "type": "integer",
+          "minimum": 30,
+          "description": "Below 30s an in-flight evaluation is guaranteed to be killed and redone."
+        },
+        "pools": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "queues",
+              "concurrency"
+            ],
+            "properties": {
+              "queues": {
+                "type": "string",
+                "pattern": "^[^,\\s]+(,[^,\\s]+)*$"
+              },
+              "terminationGracePeriodSeconds": {"type": "integer", "minimum": 30},
+              "autoscaling": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "minReplicas": {"type": "integer", "minimum": 0},
+                  "maxReplicas": {"type": "integer", "minimum": 1},
+                  "listLength": {
+                    "oneOf": [
+                      {"type": "integer", "minimum": 1},
+                      {"type": "string", "pattern": "^[1-9][0-9]*$"}
+                    ]
+                  }
+                }
+              },
+              "replicaCount": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "concurrency": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "resources": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "ingress": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "host": {
+          "type": "string"
+        },
+        "className": {
+          "type": "string"
+        }
+      }
+    },
+    "config": {
+      "type": "object",
+      "properties": {
+        "logLevel": {
+          "enum": [
+            "DEBUG",
+            "INFO",
+            "WARNING",
+            "ERROR"
+          ]
+        },
+        "djangoSettingsModule": {
+          "type": "string",
+          "enum": [
+            "config.settings.prod",
+            "config.settings.dev"
+          ]
+        },
+        "corsAllowedOrigins": {
+          "type": "string",
+          "minLength": 1
+        },
+        "csrfTrustedOrigins": {
+          "type": "string",
+          "minLength": 1
+        },
+        "adminEnabled": {
+          "type": "string",
+          "enum": [
+            "true",
+            "false"
+          ]
+        }
+      },
+      "required": [
+        "allowedHosts",
+        "corsAllowedOrigins",
+        "djangoSettingsModule"
+      ]
+    },
+    "sandbox": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "enum": [
+            "docker",
+            "local",
+            "kubernetes",
+            "opensandbox",
+            "none"
+          ],
+          "description": "'local' runs student code in the worker process namespace and is for development only."
+        },
+        "workerImage": {"type":"string"},
+        "kubernetes": {
+          "type":"object",
+          "additionalProperties":false,
+          "properties":{
+            "kubeconfigSecret":{"type":"string"},
+            "namespace":{"type":"string","pattern":"^([a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?)?$"},
+            "runtimeClass":{"type":"string","pattern":"^([a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?)?$"},
+            "image":{"type":"string","pattern":"^([a-z0-9][a-z0-9.:/_-]{0,445}@sha256:[a-f0-9]{64})?$"},
+            "isolationVerified":{"type":"boolean"}
+          }
+        },
+        "opensandbox": {
+          "type":"object",
+          "additionalProperties":false,
+          "properties":{
+            "existingSecret":{"type":"string"},
+            "keys":{
+              "type":"array",
+              "uniqueItems":true,
+              "minItems":1,
+              "items":{"type":"string","pattern":"^GRADELLM_OPENSANDBOX_(URL|API_KEY|IMAGE|DRIVERS|KEY_[A-Z0-9_]{1,64})$"}
+            }
+          }
+        },
+        "controlPlaneEgress": {
+          "type":"array",
+          "items":{
+            "type":"object",
+            "additionalProperties":false,
+            "required":["cidr","port"],
+            "properties":{
+              "cidr":{"type":"string","minLength":3},
+              "port":{"type":"integer","minimum":1,"maximum":65535}
+            }
+          }
+        },
+        "runtimeClassName": {
+          "type": "string"
+        },
+        "hostSocket": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1
+            },
+            "groupId": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "storage": {
+      "type": "object",
+      "properties": {
+        "bucket": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "endpoint": {
+          "type": "string"
+        },
+        "allowLocal": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "speechModelClaim": {"type": "string"},
+    "observability": {
+      "type": "object",
+      "properties": {
+        "metrics": {
+          "type": "object",
+          "properties": {
+            "port": {"type": "integer", "minimum": 1024, "maximum": 65535, "not": {"const": 8000}}
+          }
+        }
+      }
+    },
+    "litellm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "image",
+        "replicas",
+        "existingSecret",
+        "resources"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "image": {
+          "type": "string",
+          "minLength": 1
+        },
+        "replicas": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "existingSecret": {
+          "type": "string",
+          "minLength": 1
+        },
+        "resources": {
+          "type": "object"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,17 @@
+apiVersion: v2
+name: gradellm
+description: Evidence-based multi-agent grading platform
+type: application
+version: 0.2.0
+appVersion: "0.2.0"
+home: https://github.com/dwin-gharibi/GradeLLM
+sources:
+  - https://github.com/dwin-gharibi/GradeLLM
+keywords:
+  - grading
+  - assessment
+  - llm-judge
+  - education
+maintainers:
+  - name: GradeLLM
+kubeVersion: ">=1.27.0-0"
