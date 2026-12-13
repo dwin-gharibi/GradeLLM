@@ -1,0 +1,209 @@
+.map {
+  container-type: inline-size;
+  background: rgb(var(--surface));
+  border: 1px solid rgb(var(--line));
+  border-radius: 10px;
+  overflow: hidden;
+  margin-block: 22px 32px;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.path {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px;
+  padding: 1.125rem;
+  background-image: radial-gradient(
+    rgb(var(--ink-muted) / 0.16) 0.7px,
+    transparent 0.8px
+  );
+  background-size: 13px 13px;
+}
+.path button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: rgb(var(--ink));
+  font-weight: 550;
+  padding: 2px 2px 10px;
+  transition:
+    background-color 0.18s,
+    border-color 0.18s;
+}
+.path button:nth-child(n + 4) {
+  grid-row: 2;
+}
+.path button:nth-child(4) {
+  grid-column: 3;
+}
+.path button:nth-child(5) {
+  grid-column: 2;
+}
+.path button:nth-child(6) {
+  grid-column: 1;
+}
+.path button:hover {
+  background: rgb(var(--surface-muted));
+}
+.path button[aria-pressed="true"] {
+  background: rgb(var(--accent-soft));
+  border-color: rgb(var(--accent) / 0.46);
+  color: rgb(var(--accent-ink));
+}
+.path button:focus-visible {
+  outline: 2px solid rgb(var(--accent));
+  outline-offset: 2px;
+}
+.picture {
+  width: 100%;
+  max-width: 136px;
+  display: grid;
+  place-items: center;
+}
+.picture > svg {
+  width: 100%;
+  height: auto;
+  max-height: 120px;
+}
+.caption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.caption span {
+  font: 12px var(--font-mono, monospace);
+  color: rgb(var(--ink-muted));
+}
+.arrow {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 8px);
+  color: rgb(var(--ink-muted));
+  pointer-events: none;
+}
+.path button:nth-child(3) .arrow {
+  top: calc(100% + 7px);
+  left: calc(50% - 9px);
+}
+.path button:nth-child(n + 4) .arrow {
+  left: auto;
+  right: calc(100% + 8px);
+}
+.detail {
+  padding: 20px 24px;
+  border-top: 1px solid rgb(var(--line));
+  min-height: 11em;
+}
+.detail strong {
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+.stage,
+.stage a,
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.stage {
+  flex-wrap: wrap;
+  gap: 0.375rem 0.75rem;
+}
+.stage span {
+  color: rgb(var(--ink-muted));
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.stage a {
+  margin-inline-start: auto;
+  min-height: 32px;
+  font-size: 0.8125rem;
+}
+.check {
+  align-items: start;
+  font-size: 0.875rem;
+  color: rgb(var(--ink-muted));
+}
+.check svg {
+  flex: none;
+  margin-top: 0.1875rem;
+  color: rgb(var(--accent-ink));
+}
+@container (max-width: 32rem) {
+  .path {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 8px;
+  }
+  .path button:nth-child(n + 4) {
+    grid-area: auto;
+  }
+  .caption {
+    font-size: 13px;
+    gap: 4px;
+  }
+  .caption span {
+    font-size: 10px;
+  }
+  .arrow {
+    display: none;
+  }
+  .stage a {
+    margin-inline-start: 0;
+  }
+  .detail {
+    padding: 16px;
+  }
+}
+
+.route {
+  margin-block: 1.25rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 0.75rem;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+.route > div {
+  display: grid;
+  align-content: start;
+  gap: 0.375rem;
+  padding-block: 0.75rem;
+  border-block: 1px solid rgb(var(--line));
+}
+.route span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: rgb(var(--accent-ink));
+}
+.route strong {
+  font-size: 0.9375rem;
+}
+.route small {
+  font-size: inherit;
+  color: rgb(var(--ink-muted));
+}
+@media (max-width: 740px) {
+  .route {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .route > div {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    border-bottom: 0;
+  }
+  .route span {
+    grid-row: span 2;
+    flex-direction: column;
+    justify-content: start;
+  }
+  .route span svg + svg {
+    transform: rotate(90deg);
+  }
+}
