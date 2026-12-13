@@ -1,0 +1,9 @@
+{{ gradellm_domain }} {
+    tls {{ gradellm_letsencrypt_email }}
+    @private path /api/v1/metrics* /api/v1/health*
+    route {
+        respond @private 404
+        reverse_proxy /api/* api:8000
+        reverse_proxy frontend:3000
+    }
+}

@@ -1,0 +1,118 @@
+name: gradellm
+
+x-app: &app
+  image: {{ gradellm_backend_image | to_json }}
+  env_file:
+    - path: ./config/.env
+      format: raw
+  volumes:
+    - ./media:/app/mediafiles
+  restart: unless-stopped
+  depends_on:
+    postgres: {condition: service_healthy}
+    redis: {condition: service_healthy}
+
+x-worker: &worker
+  <<: *app
+  stop_grace_period: 3660s
+  healthcheck:
+    test: ["CMD", "python", "-m", "gradellm.core.healthcheck", "worker"]
+    interval: 10s
+    timeout: 5s
+    start_period: 45s
+    retries: 5
+
+services:
+  postgres:
+    image: postgres:{{ gradellm_postgres_version }}-alpine
+    env_file:
+      - path: ./config/postgres.env
+        format: raw
+    volumes: [postgres-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "{{ gradellm_database_user }}", "-d", "{{ gradellm_database_name }}"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes: [redis-data:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+    restart: unless-stopped
+
+  api:
+    <<: *app
+    deploy:
+      replicas: {{ gradellm_api_replicas | int }}
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/api/v1/health/ready/"]
+      interval: 10s
+      timeout: 5s
+      start_period: 45s
+      retries: 5
+
+  worker:
+    <<: *worker
+    environment:
+      GRADELLM_WORKER_POOL: general
+      GRADELLM_WORKER_HEARTBEAT_FILE: /tmp/worker.heartbeat
+    command: celery -A config.celery worker --loglevel=info --queues=default,evaluation,grader,integrations,exports --concurrency={{ gradellm_worker_concurrency | int }}
+
+  worker-runner:
+    <<: *worker
+    environment:
+      GRADELLM_WORKER_POOL: runner
+      GRADELLM_WORKER_HEARTBEAT_FILE: /tmp/worker.heartbeat
+      GRADELLM_SANDBOX_PROVIDER: {{ gradellm_sandbox_provider | to_json }}
+    command: celery -A config.celery worker --loglevel=info --queues=runner,agent --concurrency={{ gradellm_runner_concurrency | int }} --max-tasks-per-child=25
+{% if gradellm_sandbox_provider == 'docker' %}
+    group_add: ["{{ ansible_facts.getent_group['docker'][1] }}"]
+    volumes:
+      - ./media:/app/mediafiles
+      - /var/run/docker.sock:/var/run/docker.sock
+      - {{ gradellm_sandbox_workdir_root }}:{{ gradellm_sandbox_workdir_root }}
+{% endif %}
+
+  beat:
+    <<: *app
+    command: celery -A config.celery beat --loglevel=info --scheduler django_celery_beat.schedulers:DatabaseScheduler
+    healthcheck:
+      test: ["CMD", "python", "-m", "gradellm.core.healthcheck", "beat"]
+      interval: 30s
+      timeout: 25s
+      retries: 5
+
+  frontend:
+    image: {{ gradellm_frontend_image | to_json }}
+    environment:
+      API_UPSTREAM: http://api:8000
+      TRUST_PROXY_HEADERS: "true"
+      PUBLIC_PROTO: https
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    labels:
+      org.gradellm.caddy-config: "{{ gradellm_caddy.checksum }}"
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./config/caddy:/etc/caddy:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      api: {condition: service_healthy}
+      frontend: {condition: service_healthy}
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  redis-data:
+  caddy-data:
+  caddy-config:
