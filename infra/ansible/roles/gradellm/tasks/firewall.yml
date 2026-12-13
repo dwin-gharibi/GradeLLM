@@ -1,0 +1,41 @@
+---
+- name: Read the port of the current SSH connection before modifying UFW
+  ansible.builtin.command: printenv SSH_CONNECTION
+  become: false
+  changed_when: false
+  register: gradellm_ssh_connection
+
+- name: Verify the SSH listener on the managed host
+  ansible.builtin.assert:
+    that:
+      - gradellm_ssh_port is defined
+      - gradellm_ssh_connection.stdout.split() | length == 4
+      - gradellm_ssh_port | int == gradellm_ssh_connection.stdout.split()[3] | int
+      - 0 < gradellm_ssh_port | int <= 65535
+    fail_msg: Set gradellm_ssh_port to the SSH port on the server before managing UFW.
+
+- name: Install UFW
+  ansible.builtin.apt:
+    name: ufw
+    state: present
+
+- name: Allow the verified SSH listener before setting the default policy
+  ansible.builtin.command: "ufw insert 1 allow {{ gradellm_ssh_port | int }}/tcp"
+  environment: {LC_ALL: C}
+  register: gradellm_ssh_rule
+  changed_when: "'Skipping' not in gradellm_ssh_rule.stdout"
+
+- name: Allow Caddy HTTP and HTTPS
+  ansible.builtin.command: "ufw allow {{ item }}/tcp"
+  environment: {LC_ALL: C}
+  register: gradellm_web_rule
+  changed_when: "'Skipping' not in gradellm_web_rule.stdout"
+  loop: [80, 443]
+
+- name: Set the default inbound policy
+  ansible.builtin.command: ufw default deny incoming
+  changed_when: false
+
+- name: Enable the firewall without resetting existing rules
+  ansible.builtin.command: ufw --force enable
+  changed_when: false
