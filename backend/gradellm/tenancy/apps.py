@@ -1,0 +1,10 @@
+from __future__ import annotations
+
+from django.apps import AppConfig
+
+
+class TenancyConfig(AppConfig):
+    default_auto_field = "django.db.models.BigAutoField"
+    name = "gradellm.tenancy"
+    label = "tenancy"
+    verbose_name = "Tenancy & access control"
