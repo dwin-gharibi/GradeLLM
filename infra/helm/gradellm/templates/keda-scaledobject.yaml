@@ -1,0 +1,47 @@
+{{- if and .Values.worker.autoscaling.enabled .Values.worker.autoscaling.keda.enabled }}
+{{- $keda := .Values.worker.autoscaling.keda }}
+{{- if not (or $keda.brokerAddress $keda.authenticationRef) }}
+{{- fail "Set worker.autoscaling.keda.brokerAddress (host:port) or authenticationRef for the Celery Redis broker." }}
+{{- end }}
+{{- range $pool, $cfg := .Values.worker.pools }}
+{{- $bounds := mergeOverwrite (dict "minReplicas" $keda.minReplicaCount "maxReplicas" $keda.maxReplicaCount "listLength" $keda.listLength) (default dict $cfg.autoscaling) }}
+{{- if or (lt (int $bounds.minReplicas) 0) (gt (int $bounds.minReplicas) (int $bounds.maxReplicas)) (lt (int $bounds.maxReplicas) 1) (lt (int $bounds.listLength) 1) }}
+{{- fail (printf "Invalid worker.pools.%s.autoscaling replica bounds or listLength" $pool) }}
+{{- end }}
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: {{ include "gradellm.fullname" $ }}-worker-{{ $pool }}
+  labels: {{- include "gradellm.labels" $ | nindent 4 }}
+    gradellm.io/pool: {{ $pool }}
+spec:
+  scaleTargetRef:
+    name: {{ include "gradellm.fullname" $ }}-worker-{{ $pool }}
+  pollingInterval: {{ $.Values.worker.autoscaling.keda.pollingInterval }}
+  cooldownPeriod: {{ $.Values.worker.autoscaling.keda.cooldownPeriod }}
+  minReplicaCount: {{ $bounds.minReplicas }}
+  maxReplicaCount: {{ $bounds.maxReplicas }}
+  {{- with $.Values.worker.autoscaling.behavior }}
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior: {{- toYaml . | nindent 8 }}
+  {{- end }}
+  triggers:
+    {{- range $queue := splitList "," $cfg.queues }}
+    - type: redis
+      metadata:
+        {{- with $keda.brokerAddress }}
+        address: {{ . | quote }}
+        {{- end }}
+        databaseIndex: {{ $keda.brokerDatabase | quote }}
+        listName: {{ $queue | trim | quote }}
+        listLength: {{ $bounds.listLength | quote }}
+        enableTLS: {{ $keda.enableTLS | quote }}
+      {{- with $keda.authenticationRef }}
+      authenticationRef:
+        name: {{ . | quote }}
+      {{- end }}
+    {{- end }}
+{{- end }}
+{{- end }}

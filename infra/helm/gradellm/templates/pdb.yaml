@@ -1,0 +1,37 @@
+{{- if .Values.api.podDisruptionBudget.enabled }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "gradellm.fullname" . }}-api
+  labels: {{- include "gradellm.labels" . | nindent 4 }}
+spec:
+  minAvailable: {{ .Values.api.podDisruptionBudget.minAvailable }}
+  selector:
+    matchLabels: {{- include "gradellm.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: api
+{{- end }}
+{{- $targets := dict }}
+{{- if .Values.frontend.podDisruptionBudget.enabled }}
+{{- $_ := set $targets "frontend" (dict "component" "frontend" "budget" .Values.frontend.podDisruptionBudget) }}
+{{- end }}
+{{- if .Values.worker.podDisruptionBudget.enabled }}
+{{- range $pool, $_ := .Values.worker.pools }}
+{{- $_ := set $targets (printf "worker-%s" $pool) (dict "component" "worker" "pool" $pool "budget" $.Values.worker.podDisruptionBudget) }}
+{{- end }}
+{{- end }}
+{{- range $name, $target := $targets }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "gradellm.fullname" $ }}-{{ $name }}
+  labels: {{- include "gradellm.labels" $ | nindent 4 }}
+spec:
+  maxUnavailable: {{ $target.budget.maxUnavailable }}
+  selector:
+    matchLabels: {{- include "gradellm.selectorLabels" $ | nindent 6 }}
+      app.kubernetes.io/component: {{ $target.component }}
+      {{- with $target.pool }}
+      gradellm.io/pool: {{ . }}
+      {{- end }}
+{{- end }}

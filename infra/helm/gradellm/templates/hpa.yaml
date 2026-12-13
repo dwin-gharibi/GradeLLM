@@ -1,0 +1,39 @@
+{{- $targets := dict "api" .Values.api.autoscaling "frontend" .Values.frontend.autoscaling }}
+{{- $worker := .Values.worker.autoscaling }}
+{{- if and $worker.enabled (not $worker.keda.enabled) }}
+{{- range $pool, $cfg := .Values.worker.pools }}
+{{- $bounds := default dict $cfg.autoscaling }}
+{{- $local := mergeOverwrite (deepCopy $worker) (dict "minReplicas" (max 1 $cfg.replicaCount)) $bounds }}
+{{- $_ := set $targets (printf "worker-%s" $pool) $local }}
+{{- end }}
+{{- end }}
+{{- range $name, $scaling := $targets }}
+{{- if $scaling.enabled }}
+{{- if or (lt (int $scaling.minReplicas) 1) (gt (int $scaling.minReplicas) (int $scaling.maxReplicas)) }}
+{{- fail (printf "%s needs 1 <= minReplicas <= maxReplicas for CPU scaling" $name) }}
+{{- end }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ include "gradellm.fullname" $ }}-{{ $name }}
+  labels: {{- include "gradellm.labels" $ | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ include "gradellm.fullname" $ }}-{{ $name }}
+  minReplicas: {{ $scaling.minReplicas }}
+  maxReplicas: {{ $scaling.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ $scaling.targetCPUUtilizationPercentage }}
+  {{- with $scaling.behavior }}
+  behavior: {{- toYaml . | nindent 4 }}
+  {{- end }}
+{{- end }}
+{{- end }}
