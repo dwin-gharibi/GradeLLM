@@ -1,0 +1,27 @@
+
+route:
+  receiver: default
+  group_by: [alertname, severity]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 12h
+  routes:
+    - matchers: [severity="critical"]
+      receiver: pager
+      group_wait: 0s
+      repeat_interval: 1h
+
+receivers:
+  - name: default
+    webhook_configs:
+      - url: http://alert-sink:8080/alerts
+        send_resolved: true
+  - name: pager
+    webhook_configs:
+      - url: http://alert-sink:8080/pages
+        send_resolved: true
+
+inhibit_rules:
+  - source_matchers: [alertname="GradeLLMPipelineStalled"]
+    target_matchers: [severity="warning"]
+    equal: [environment]

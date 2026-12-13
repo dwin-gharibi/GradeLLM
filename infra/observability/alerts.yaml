@@ -1,0 +1,121 @@
+groups:
+  - name: gradellm-availability
+    rules:
+      - alert: GradeLLMApiErrorRateHigh
+        expr: |
+          sum(rate(gradellm_http_requests_total{status=~"5.."}[5m]))
+            / sum(rate(gradellm_http_requests_total[5m])) > 0.02
+        for: 10m
+        labels: {severity: critical}
+        annotations:
+          summary: "More than 2% of API requests are failing"
+          runbook: docs/operations.md#api-error-rate
+
+      - alert: GradeLLMApiLatencyHigh
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (rate(gradellm_http_request_duration_seconds_bucket[5m]))
+          ) > 2
+        for: 15m
+        labels: {severity: warning}
+        annotations:
+          summary: "95th-percentile API latency above 2s"
+          runbook: docs/operations.md#api-latency
+
+  - name: gradellm-grading
+    rules:
+      - alert: GradeLLMGradingBacklogGrowing
+        expr: gradellm_queue_depth > 500 and deriv(gradellm_queue_depth[20m]) > 0
+        for: 20m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.queue }} backlog is growing, not draining"
+          runbook: docs/operations.md#queue-backlog
+
+      - alert: GradeLLMRunsFailing
+        expr: |
+          sum(rate(gradellm_runs_total{status="failed"}[15m]))
+            / sum(rate(gradellm_runs_total[15m])) > 0.05
+        for: 15m
+        labels: {severity: critical}
+        annotations:
+          summary: "More than 5% of evaluation runs are failing outright"
+          runbook: docs/operations.md#failed-runs
+
+      - alert: GradeLLMConfidenceCollapsed
+        expr: |
+          histogram_quantile(
+            0.5,
+            sum by (le) (rate(gradellm_run_confidence_bucket[30m]))
+          ) < 0.6
+        for: 30m
+        labels: {severity: critical}
+        annotations:
+          summary: "Median grading confidence has fallen below 0.6"
+          description: >
+            Grades are still being produced but on much thinner evidence.
+            Check /api/v1/capabilities/ for a judge or sandbox that stopped
+            being available.
+          runbook: docs/operations.md#confidence-collapse
+
+      - alert: GradeLLMEscalationRateHigh
+        expr: |
+          sum(rate(gradellm_escalations_total[1h]))
+            / sum(rate(gradellm_runs_total[1h])) > 0.4
+        for: 1h
+        labels: {severity: warning}
+        annotations:
+          summary: "Two in five grades are being held for a human"
+          description: >
+            The automation is not paying for itself at this rate. Usually a
+            rubric weighting a modality this deployment cannot produce.
+          runbook: docs/operations.md#escalation-rate
+
+  - name: gradellm-providers
+    rules:
+      - alert: GradeLLMJudgeUnavailable
+        expr: |
+          sum by (judge) (rate(gradellm_judge_requests_total{outcome="unavailable"}[10m]))
+            / sum by (judge) (rate(gradellm_judge_requests_total[10m])) > 0.25
+        for: 15m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.judge }} is refusing a quarter of requests"
+          runbook: docs/operations.md#judge-unavailable
+
+      - alert: GradeLLMGatewayFailoverHigh
+        expr: |
+          sum by (group) (rate(gradellm_gateway_fallbacks_total[10m]))
+            / sum by (group) (rate(gradellm_gateway_attempts_total[10m])) > 0.25
+        for: 15m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.group }} is failing over on a quarter of calls"
+          runbook: docs/operations.md#gateway-failover
+
+      - alert: GradeLLMGatewayDeploymentCoolingDown
+        expr: sum by (deployment) (increase(gradellm_gateway_cooldowns_total[30m])) > 3
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.deployment }} keeps being taken out of rotation"
+          runbook: docs/operations.md#gateway-failover
+
+      - alert: GradeLLMCacheHitRateCollapsed
+        expr: |
+          sum(rate(gradellm_step_cache_lookups_total{result="hit"}[1h]))
+            / sum(rate(gradellm_step_cache_lookups_total[1h])) < 0.2
+        for: 2h
+        labels: {severity: warning}
+        annotations:
+          summary: "Step cache hit rate below 20%"
+          runbook: docs/operations.md#cache-hit-rate
+
+      - alert: GradeLLMSpendSpike
+        expr: sum(rate(gradellm_judge_cost_usd_total[1h])) * 3600 > 50
+        for: 30m
+        labels: {severity: warning}
+        annotations:
+          summary: "Model spend above $50/hour"
+          runbook: docs/operations.md#spend
