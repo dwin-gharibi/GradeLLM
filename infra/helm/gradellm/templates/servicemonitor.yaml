@@ -1,0 +1,29 @@
+{{- if and .Values.observability.metrics.enabled .Values.observability.metrics.serviceMonitor.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "gradellm.fullname" . }}
+  labels: {{- include "gradellm.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels: {{- include "gradellm.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: api
+  endpoints:
+    - port: metrics
+      path: /api/v1/metrics
+      interval: {{ .Values.observability.metrics.serviceMonitor.interval }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "gradellm.fullname" . }}-workers
+  labels: {{- include "gradellm.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels: {{- include "gradellm.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: worker
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: {{ .Values.observability.metrics.serviceMonitor.interval }}
+{{- end }}
