@@ -7,6 +7,7 @@ import { ChevronDown, Menu, X, Search, Hash } from "lucide-react";
 import { glyphs } from "./guide-icons";
 import { Mark } from "@/components/primitives";
 import { ThemeToggle } from "@/components/theme";
+import { GitHubLink } from "@/components/github-link";
 import { useAuthOptions } from "@/lib/auth-options";
 import { session } from "@/lib/api";
 import { SITE_ONLY } from "@/lib/site-mode";
@@ -153,7 +154,7 @@ export default function Reader({ children }: { children: ReactNode }) {
           </button>
           <Link href="/" className={styles.brand}>
             <Mark className="h-7 w-7" />
-            GradeLLM
+            <span>GradeLLM</span>
           </Link>
           <Link href="/docs" className={styles.title}>
             Docs
@@ -161,6 +162,7 @@ export default function Reader({ children }: { children: ReactNode }) {
           <div className={styles.theme}>
             <ThemeToggle />
           </div>
+          <GitHubLink />
           {SITE_ONLY ? (
             <Link href="/docs/deployment#docker" className={styles.sign}>
               Install

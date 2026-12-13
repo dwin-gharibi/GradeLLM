@@ -721,7 +721,7 @@
   .theme {
     display: none;
   }
-  .sign {
+  .theme + a {
     margin-inline-start: auto;
   }
   .top > div {
@@ -739,5 +739,14 @@
   .drawing {
     width: min(100%, 310px);
     min-height: 128px;
+  }
+}
+@media (max-width: 400px) {
+  .brand span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }

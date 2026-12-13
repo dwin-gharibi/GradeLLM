@@ -19,6 +19,7 @@ import { GradeExample } from "@/components/grade-example";
 import { Diagram, GradingScene } from "@/components/illustration";
 import { Mark } from "@/components/primitives";
 import { ThemeToggle } from "@/components/theme";
+import { GitHubLink } from "@/components/github-link";
 
 const sections = [
   [
@@ -124,7 +125,7 @@ export function LandingPage() {
           </a>
           <nav
             aria-label="Public"
-            className="hidden items-center gap-7 text-sm font-medium text-ink-muted lg:flex"
+            className="hidden items-center gap-4 text-sm font-medium text-ink-muted lg:flex xl:gap-7"
           >
             <a className="hover:text-ink" href="#example">
               Sample grade
@@ -142,10 +143,11 @@ export function LandingPage() {
               {reference.label}
             </Link>
           </nav>
-          <div className="flex flex-wrap items-center gap-3 sm:gap-5">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <div className="hidden sm:block">
               <ThemeToggle />
             </div>
+            <GitHubLink />
             {signIn && (
               <Link
                 href="/signin"

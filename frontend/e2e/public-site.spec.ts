@@ -23,6 +23,12 @@ for (const width of [375, 1440]) {
       const response = await page.goto(path);
       expect(response?.status(), path).toBe(200);
       await expect(page.locator("h1").first()).toBeVisible();
+      const github = page.getByRole("link", { name: /GradeLLM on GitHub/ });
+      await expect(github).toBeVisible();
+      await expect(github).toHaveAttribute(
+        "href",
+        "https://github.com/dwin-gharibi/GradeLLM",
+      );
       const links = await page.locator("a[href]").evaluateAll((nodes) =>
         nodes
           .map((node) => new URL((node as HTMLAnchorElement).href))
