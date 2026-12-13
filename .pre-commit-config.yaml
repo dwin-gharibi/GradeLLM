@@ -1,0 +1,65 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+        exclude: \.(svg|png|gif)$
+      - id: end-of-file-fixer
+        exclude: \.(svg|png|gif)$
+      - id: check-yaml
+        exclude: ^(infra/helm/.*/templates/|docker-compose.*\.yml$)
+      - id: check-yaml
+        name: check Compose YAML syntax
+        files: ^docker-compose.*\.yml$
+        args: [--unsafe]
+      - id: check-json
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: [--maxkb=1024]
+      - id: check-case-conflict
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.8.4
+    hooks:
+      - id: ruff
+        args: [--fix]
+        files: ^(backend|sdk)/
+      - id: ruff-format
+        files: ^(backend|sdk)/
+
+  - repo: local
+    hooks:
+      - id: scan-secrets
+        name: scan for credentials
+        entry: infra/scripts/scan-secrets.sh --staged
+        language: script
+        pass_filenames: false
+        always_run: true
+
+      - id: django-migrations
+        name: models have migrations
+        entry: bash -c 'cd backend && .venv/bin/python manage.py makemigrations --check --dry-run'
+        language: system
+        pass_filenames: false
+        files: ^backend/.*/models\.py$
+
+      - id: frontend-types
+        name: console typechecks
+        entry: bash -c 'cd frontend && npx tsc --noEmit'
+        language: system
+        pass_filenames: false
+        files: ^frontend/src/.*\.tsx?$
+
+      - id: frontend-prettier
+        name: console prettier
+        entry: bash -c 'cd frontend && npx prettier --check "src/**/*.{ts,tsx,css}"'
+        language: system
+        pass_filenames: false
+        files: ^frontend/src/.*\.(ts|tsx|css)$
+
+      - id: backend-mypy
+        name: backend mypy (hardened modules)
+        entry: bash -c 'cd backend && .venv/bin/python -m mypy --follow-imports=silent gradellm/judges/pipeline.py gradellm/judges/providers/agentic.py gradellm/integrations/egress.py gradellm/integrations/providers/delivery.py'
+        language: system
+        pass_filenames: false
+        files: ^backend/gradellm/.*\.py$
