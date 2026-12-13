@@ -1,0 +1,282 @@
+version: "3"
+
+vars:
+  BACKEND: backend
+  VENV: backend/.venv
+  PY: backend/.venv/bin/python
+  COMPOSE: docker compose
+
+env:
+  GRADELLM_DEFAULT_JUDGES: '{{.GRADELLM_DEFAULT_JUDGES | default "heuristic"}}'
+  GRADELLM_SANDBOX_PROVIDER: '{{.GRADELLM_SANDBOX_PROVIDER | default "local"}}'
+
+tasks:
+  default:
+    desc: List the available tasks
+    silent: true
+    cmds:
+      - task --list
+
+  setup:
+    desc: Create the virtualenv and install every dependency
+    cmds:
+      - task: setup:backend
+      - task: setup:frontend
+    status:
+      - test -x {{.PY}}
+      - test -d frontend/node_modules
+
+  setup:backend:
+    desc: Install the backend into a local virtualenv
+    cmds:
+      - |
+        if command -v uv >/dev/null 2>&1; then
+          uv venv {{.VENV}} --python 3.11
+          cd {{.BACKEND}} && VIRTUAL_ENV=.venv uv pip install -r requirements/dev.txt
+        else
+          python3 -m venv {{.VENV}}
+          {{.PY}} -m pip install --upgrade pip
+          {{.PY}} -m pip install -r {{.BACKEND}}/requirements/dev.txt
+        fi
+    sources:
+      - backend/requirements/*.txt
+    generates:
+      - backend/.venv/pyvenv.cfg
+
+  setup:frontend:
+    desc: Install the console's dependencies
+    dir: frontend
+    cmds:
+      - npm ci --no-audit --no-fund
+    sources:
+      - frontend/package.json
+      - frontend/package-lock.json
+    generates:
+      - frontend/node_modules/.package-lock.json
+
+  dev:
+    desc: Run the API and the console together (Ctrl-C stops both)
+    deps: [setup]
+    cmds:
+      - |
+        trap 'kill 0' EXIT INT TERM
+        (cd {{.BACKEND}} && ../{{.PY}} manage.py runserver 0.0.0.0:8000) &
+        (cd frontend && npm run dev) &
+        wait
+
+  dev:api:
+    desc: Run only the API
+    dir: "{{.BACKEND}}"
+    cmds:
+      - ../{{.PY}} manage.py runserver 0.0.0.0:8000
+
+  dev:worker:
+    desc: Run a Celery worker across every queue
+    dir: "{{.BACKEND}}"
+    cmds:
+      - ../{{.PY}} -m celery -A config worker -l info -Q default,evaluation,runner,grader,agent,integrations,exports
+
+  dev:console:
+    desc: Run only the console
+    dir: frontend
+    cmds:
+      - npm run dev
+
+  db:migrate:
+    desc: Apply migrations
+    dir: "{{.BACKEND}}"
+    cmds:
+      - ../{{.PY}} manage.py migrate --no-input
+
+  db:makemigrations:
+    desc: Generate migrations for model changes
+    dir: "{{.BACKEND}}"
+    cmds:
+      - ../{{.PY}} manage.py makemigrations {{.CLI_ARGS}}
+
+  db:check:
+    desc: Fail if a model change has no migration
+    dir: "{{.BACKEND}}"
+    cmds:
+      - ../{{.PY}} manage.py makemigrations --check --dry-run
+
+  db:shell:
+    desc: Open a database shell
+    dir: "{{.BACKEND}}"
+    cmds:
+      - ../{{.PY}} manage.py dbshell
+
+  db:reset:
+    desc: Flush the configured database and apply migrations after confirmation
+    dir: "{{.BACKEND}}"
+    prompt: This deletes every row in the configured database. Continue?
+    cmds:
+      - ../{{.PY}} manage.py flush --no-input
+      - ../{{.PY}} manage.py migrate --no-input
+
+  seed:
+    desc: Seed a demo tenant and grade one submission end to end
+    deps: [db:migrate]
+    dir: "{{.BACKEND}}"
+    cmds:
+      - ../{{.PY}} manage.py seed_demo --evaluate {{.CLI_ARGS}}
+
+  seed:cohort:
+    desc: 'Seed and grade a cohort (task seed:cohort -- --size 24)'
+    dir: "{{.BACKEND}}"
+    cmds:
+      - ../{{.PY}} manage.py seed_cohort {{.CLI_ARGS | default "--size 12"}}
+
+  test:
+    desc: Run every suite that does not need the network
+    cmds:
+      - task: test:backend
+      - task: test:frontend
+
+  test:backend:
+    desc: Run the backend suite
+    dir: "{{.BACKEND}}"
+    cmds:
+      - ../{{.PY}} -m pytest {{.CLI_ARGS}}
+
+  test:cov:
+    desc: Run the backend suite with coverage
+    dir: "{{.BACKEND}}"
+    cmds:
+      - ../{{.PY}} -m pytest --cov=gradellm --cov-report=term-missing
+
+  test:frontend:
+    desc: Run the console's unit tests
+    dir: frontend
+    cmds:
+      - npm test
+
+  test:e2e:
+    desc: Run the Playwright suite against a running stack
+    dir: frontend
+    cmds:
+      - npx playwright test {{.CLI_ARGS}}
+
+  test:live:
+    desc: Run the tests that call a real model provider (needs OPENROUTER_API_KEY)
+    dir: "{{.BACKEND}}"
+    preconditions:
+      - sh: test -n "$OPENROUTER_API_KEY"
+        msg: "Set OPENROUTER_API_KEY and check the selected model’s pricing before running live tests."
+    cmds:
+      - ../{{.PY}} -m pytest -m live {{.CLI_ARGS}}
+
+  lint:
+    desc: Lint everything
+    cmds:
+      - task: lint:backend
+      - task: lint:frontend
+
+  lint:backend:
+    dir: "{{.BACKEND}}"
+    cmds:
+      - ../{{.VENV}}/bin/ruff check gradellm config tests
+      - ../{{.VENV}}/bin/ruff format --check gradellm config tests
+
+  lint:frontend:
+    dir: frontend
+    cmds:
+      - npm run typecheck
+      - npm run lint
+
+  fmt:
+    desc: Format everything in place
+    cmds:
+      - "{{.VENV}}/bin/ruff format {{.BACKEND}}/gradellm {{.BACKEND}}/config {{.BACKEND}}/tests"
+      - "{{.VENV}}/bin/ruff check --fix {{.BACKEND}}/gradellm {{.BACKEND}}/config {{.BACKEND}}/tests"
+      - cd frontend && npx prettier --write "src/**/*.{ts,tsx,css}"
+
+  secrets:scan:
+    desc: Fail if an API key looks like it is about to be committed
+    cmds:
+      - ./infra/scripts/scan-secrets.sh --untracked
+
+  compose:check:
+    desc: Validate the Docker configurations without starting services
+    cmds:
+      - ./infra/scripts/check-compose.sh
+
+  up:
+    desc: Bring the whole stack up in Docker
+    cmds:
+      - "{{.COMPOSE}} up --build -d"
+      - echo "console http://localhost:3000    api http://localhost:8000/api/v1/"
+
+  up:observability:
+    desc: Bring the stack up with Prometheus, Alertmanager and Grafana
+    cmds:
+      - "{{.COMPOSE}} -f docker-compose.yml -f docker-compose.observability.yml up --build -d"
+      - echo "grafana http://localhost:3001 (admin/admin)   prometheus http://localhost:9090"
+
+  down:
+    desc: Stop the stack
+    cmds:
+      - "{{.COMPOSE}} -f docker-compose.yml -f docker-compose.observability.yml down"
+
+  logs:
+    desc: Tail the API and worker logs
+    cmds:
+      - "{{.COMPOSE}} logs -f api worker-evaluation worker-runner worker-grader worker-general"
+
+  ps:
+    desc: Show what is running
+    cmds:
+      - "{{.COMPOSE}} ps"
+
+  charts:validate:
+    desc: Render every Helm value set and validate it against the Kubernetes schema
+    preconditions:
+      - sh: command -v helm >/dev/null
+        msg: "helm is not installed - https://helm.sh/docs/intro/install/"
+      - sh: command -v kubeconform >/dev/null
+        msg: "kubeconform is not installed - https://github.com/yannh/kubeconform"
+    cmds:
+      - helm lint infra/helm/gradellm
+      - |
+        set -e
+        for values in infra/helm/gradellm/ci/*.yaml; do
+          echo "-> $values"
+          helm template gradellm infra/helm/gradellm -f "$values" \
+            | kubeconform -strict -summary -kubernetes-version 1.30.0 -ignore-missing-schemas
+        done
+
+  diagrams:
+    desc: Validate the published diagrams and console service map
+    cmds:
+      - make check-diagrams
+
+  screens:
+    desc: Capture diagnostic images in frontend/test-results/routes from a practice workspace
+    dir: frontend
+    preconditions:
+      - sh: test -n "$GRADELLM_KEY"
+        msg: "Set GRADELLM_KEY to a service-account key for a disposable practice workspace."
+    cmds:
+      - node scripts/capture-routes.mjs
+
+  load:
+    desc: 'Run a k6 load profile (task load -- infra/load/api.js)'
+    preconditions:
+      - sh: command -v k6 >/dev/null
+        msg: "k6 is not installed - https://k6.io/docs/get-started/installation/"
+    cmds:
+      - k6 run {{.CLI_ARGS | default "infra/load/api.js"}}
+
+  ci:
+    desc: Everything CI runs, in the order CI runs it
+    cmds:
+      - task: lint
+      - task: db:check
+      - task: test
+      - task: secrets:scan
+
+  clean:
+    desc: Remove build artefacts and caches
+    cmds:
+      - find . -name '__pycache__' -type d -prune -exec rm -rf {} +
+      - rm -rf backend/.pytest_cache backend/.ruff_cache frontend/.next frontend/playwright-report
