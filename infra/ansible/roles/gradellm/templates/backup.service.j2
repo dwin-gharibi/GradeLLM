@@ -1,0 +1,10 @@
+[Unit]
+Description=GradeLLM PostgreSQL and media backup
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+UMask=0077
+WorkingDirectory={{ gradellm_root }}
+ExecStart={{ gradellm_root }}/backup.sh

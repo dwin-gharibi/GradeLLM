@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+umask 077
+stage=$(mktemp -d backups/.pending.XXXXXXXX)
+trap 'rm -rf -- "$stage"' EXIT
+docker compose -f compose.yml exec -T postgres pg_dump \
+  --username="{{ gradellm_database_user }}" --dbname="{{ gradellm_database_name }}" \
+  --no-owner --no-acl --format=custom > "$stage/database.dump"
+docker compose -f compose.yml exec -T postgres pg_restore --list \
+  < "$stage/database.dump" > /dev/null
+tar -czf "$stage/media.tar.gz" -C media .
+gzip -t "$stage/media.tar.gz"
+mv -T "$stage" "backups/gradellm-$(date -u +%Y%m%dT%H%M%SZ)"
+find backups -mindepth 1 -maxdepth 1 -type d -name 'gradellm-20*T*Z' \
+  -mtime +{{ gradellm_backup_retention_days | int }} -exec rm -rf -- '{}' +
