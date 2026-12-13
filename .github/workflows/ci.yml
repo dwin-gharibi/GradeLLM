@@ -185,7 +185,7 @@ jobs:
           twine check dist/*
           python -m venv /tmp/sdk-check
           /tmp/sdk-check/bin/pip install --quiet dist/*.whl
-          /tmp/sdk-check/bin/python -c "
+          /tmp/sdk-check/bin/python -I -c "
           import gradellm_client
           from gradellm_client import GradeLLM, Grade, Report
           print('gradellm-client', gradellm_client.__version__)
@@ -279,8 +279,54 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-report
-          path: frontend/playwright-report/
+          name: console-playwright-results
+          path: frontend/test-results/
+          retention-days: 7
+
+  public-site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/docker/site.Dockerfile
+          push: false
+          load: true
+          tags: gradellm/site:ci
+          cache-from: type=gha,scope=public-site
+          cache-to: type=gha,scope=public-site,mode=max
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install browser test dependencies
+        working-directory: frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Test the landing page and guides without a backend
+        working-directory: frontend
+        env:
+          NEXT_PUBLIC_SITE_ONLY: "1"
+          E2E_BASE_URL: http://127.0.0.1:3000
+        run: |
+          site=$(docker run -d -p 127.0.0.1:3000:3000 gradellm/site:ci)
+          trap 'docker rm -f "$site"' EXIT
+          curl --fail --silent --show-error --max-time 10 --retry 30 --retry-all-errors --retry-delay 1 \
+            "$E2E_BASE_URL/docs" > /dev/null || { docker logs "$site"; exit 1; }
+          npx playwright test e2e/public-site.spec.ts --project=chromium
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: public-site-playwright-results
+          path: frontend/test-results/
           retention-days: 7
 
   charts:
