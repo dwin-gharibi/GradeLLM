@@ -1,0 +1,420 @@
+.shortcut {
+  cursor: pointer;
+  outline: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.hint:global(.desk-hint) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem 0.625rem;
+  width: max-content;
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.45;
+  background: rgb(var(--surface));
+  border: 1px solid var(--iso-detail);
+  color: var(--iso-strong);
+  box-shadow: none;
+  padding: 5px 9px;
+}
+.hint::before {
+  content: "";
+  background: var(--iso-accent);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.hint b {
+  font-weight: 600;
+}
+.hint span {
+  color: rgb(var(--ink-muted));
+  font-variant-numeric: tabular-nums;
+}
+.plotLine {
+  opacity: 0;
+}
+.shortcut:is(:hover, :focus-visible) :is(.plotLine, .tick) {
+  opacity: 1;
+  stroke: var(--iso-accent);
+}
+
+@keyframes trace {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :global(:root:not([data-motion="reduce"])) .trail,
+  :global(:root:not([data-motion="reduce"]))
+    .shortcut:is(:hover, :focus-visible)
+    :is(.plotLine, .tick) {
+    stroke-dasharray: 1;
+    animation: trace 560ms ease-out both;
+  }
+}
+
+.lift,
+.pressed,
+.leaves,
+.ribbon,
+.bar,
+.signal {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.leaves,
+.bar {
+  transform-origin: center bottom;
+}
+
+.ribbon {
+  transform-origin: center top;
+}
+
+.shortcut:is(:hover, :focus-visible) .lift {
+  --iso-top: color-mix(in srgb, rgb(var(--surface)), var(--iso-accent) 8%);
+  --iso-line: var(--iso-accent);
+  stroke: var(--iso-accent);
+}
+
+.shortcut:focus-visible > path {
+  stroke: var(--iso-strong);
+  stroke-dasharray: 3 4;
+  stroke-width: 2.1;
+  fill: color-mix(in srgb, var(--iso-accent) 12%, transparent);
+}
+
+.shortcut:active .lift,
+.pressed {
+  stroke: var(--iso-strong);
+  stroke-width: 2.25;
+}
+
+@media (forced-colors: active) {
+  .shortcut:focus-visible {
+    outline: 3px solid Highlight;
+  }
+}
+
+.response,
+.response > g {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.part:hover
+  .response
+  :is(path, rect, ellipse, circle):not([stroke="transparent"]):not(
+    [stroke="none"]
+  ) {
+  stroke: var(--iso-accent);
+  stroke-width: 2.1;
+}
+
+.part:hover
+  .response
+  :is(rect, path, circle, ellipse)[fill]:not([fill="transparent"]) {
+  fill: color-mix(in srgb, var(--iso-face), var(--iso-accent) 24%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lift,
+  .response {
+    transition:
+      transform 210ms cubic-bezier(0.22, 1, 0.36, 1),
+      stroke 160ms;
+  }
+
+  .shortcut:is(:hover, :focus-visible) .lift {
+    transform: translateY(-5px) scale(1.02);
+  }
+
+  .shortcut:where([data-shortcut="assignments"]):is(:hover, :focus-visible)
+    .lift,
+  .shortcut:where([data-shortcut="assignments"]):is(:hover, :focus-visible)
+    + :where(.shortcut)
+    .lift {
+    transform: translateY(-5px);
+  }
+
+  .shortcut:where([data-shortcut="review"]):is(:hover, :focus-visible) .lift {
+    transform: translateY(-9px);
+  }
+
+  .part:hover .response {
+    transform: scale(1.085);
+    transition-delay: 0ms !important;
+  }
+
+  .part[data-part^="pen-"]:hover .response {
+    transform: translateY(-6px) scaleX(1.09);
+  }
+
+  .part[data-part^="leaf-"]:hover .response {
+    transform: rotate(8deg) scale(1.09);
+  }
+
+  .part[data-part^="reading-"]:hover .response,
+  .part[data-part^="slider-"]:hover .response {
+    transform: scale(1.42);
+  }
+
+  .part[data-part^="page-"]:hover .response {
+    transform: translateY(-2px);
+  }
+
+  .part[data-part^="bar-"]:hover .response {
+    transform: scale(1.11, 1.08);
+  }
+
+  .shortcut:active .lift {
+    transform: translateY(2px) scale(0.96);
+    transition-duration: 65ms;
+  }
+
+  .pressed {
+    animation: select 300ms ease-out;
+  }
+
+  .idle {
+    animation: drift 4s ease-in-out infinite;
+  }
+
+  .shortcut:nth-of-type(2) .idle {
+    animation-delay: -2.4s;
+  }
+  .shortcut:nth-of-type(3) .idle,
+  .shortcut:nth-of-type(4) .idle {
+    animation-delay: -0.7s;
+  }
+  .shortcut:nth-of-type(5) .idle {
+    animation-delay: -3s;
+  }
+  .shortcut:nth-of-type(6) .idle {
+    animation-delay: -1.8s;
+  }
+  .shortcut:nth-of-type(7) .idle {
+    animation-delay: -0.4s;
+  }
+
+  .leaves {
+    animation: sway 4.6s ease-in-out infinite;
+  }
+  .leaf {
+    animation: rustle 3.2s ease-in-out infinite;
+  }
+  .pen {
+    animation: extend 3.6s ease-in-out infinite;
+  }
+  .slider {
+    animation: adjust 3.7s ease-in-out infinite;
+  }
+  .ribbon {
+    animation: flutter 3.5s ease-in-out infinite;
+  }
+  .page {
+    animation: turn 4s ease-in-out infinite;
+  }
+  .breathe {
+    animation: expand 3.8s ease-in-out infinite;
+  }
+  .check {
+    stroke-dasharray: 1;
+    animation: mark 4.5s ease-in-out infinite;
+  }
+  .pencil {
+    animation: write 4s ease-in-out infinite;
+  }
+  .bar {
+    animation: measure 3.7s ease-in-out infinite;
+  }
+  .signal {
+    animation: ping 2.1s ease-out infinite;
+  }
+  .dot {
+    animation: plot 2.8s ease-in-out infinite;
+  }
+}
+
+:global(:root[data-motion="reduce"])
+  .shortcut
+  :is(
+    .lift,
+    .response,
+    .response > g,
+    .idle,
+    .leaves,
+    .pencil,
+    .check,
+    .signal,
+    .pressed
+  ) {
+  animation: none;
+  transform: none;
+  transition: none;
+}
+
+@keyframes select {
+  0% {
+    transform: scale(0.94);
+  }
+  55% {
+    transform: scale(1.055);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes drift {
+  0%,
+  100% {
+    transform: translateY(2px);
+  }
+  50% {
+    transform: translateY(-4.5px);
+  }
+}
+
+@keyframes sway {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+
+@keyframes rustle {
+  0%,
+  100% {
+    transform: rotate(5deg);
+  }
+  50% {
+    transform: rotate(-6deg);
+  }
+}
+
+@keyframes extend {
+  0%,
+  100% {
+    transform: translateY(2px);
+  }
+  45% {
+    transform: translateY(-9px);
+  }
+}
+
+@keyframes adjust {
+  0%,
+  100% {
+    transform: translateY(2px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes turn {
+  0%,
+  100% {
+    transform: translateY(1px);
+    opacity: 0.65;
+  }
+  50% {
+    transform: translateY(-1px);
+    opacity: 1;
+  }
+}
+
+@keyframes expand {
+  0%,
+  100% {
+    transform: scale(0.987);
+  }
+  50% {
+    transform: scale(1.015);
+  }
+}
+
+@keyframes flutter {
+  0%,
+  100% {
+    transform: skewX(4deg);
+  }
+  50% {
+    transform: skewX(-9deg);
+  }
+}
+
+@keyframes mark {
+  45%,
+  82% {
+    stroke-dashoffset: 0;
+  }
+  56%,
+  60% {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes write {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  26% {
+    transform: translate(-8px, -5px);
+  }
+  49% {
+    transform: translate(2px, -2px);
+  }
+  74% {
+    transform: translate(-5px, -5px);
+  }
+}
+
+@keyframes measure {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.57);
+  }
+}
+
+@keyframes plot {
+  0%,
+  100% {
+    transform: scale(0.8);
+  }
+  50% {
+    transform: scale(1.3);
+  }
+}
+
+@keyframes ping {
+  0% {
+    transform: scale(0.55);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
