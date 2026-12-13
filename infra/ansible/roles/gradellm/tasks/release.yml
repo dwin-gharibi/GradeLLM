@@ -42,14 +42,19 @@
         - name: Drain writers and stop the previous release
           ansible.builtin.command: >-
             docker compose -f compose.yml stop caddy frontend api beat worker worker-runner
+          register: gradellm_stopped
+          changed_when: "'Stopped' in gradellm_stopped.stderr"
 
         - name: Capture a pre-migration database and media backup
           ansible.builtin.command: ./backup.sh
+          changed_when: true
 
         - name: Run migrations once in a temporary API container
           ansible.builtin.command: >-
             docker compose -f compose.yml run --rm --no-deps -T
             api python manage.py migrate --noinput
+          register: gradellm_applied
+          changed_when: "'Applying ' in gradellm_applied.stdout"
           no_log: true
 
     - name: Start the application and wait for the health checks
@@ -70,7 +75,7 @@
         gradellm_dependencies.rc == 0
         and (gradellm_dependencies.stdout | from_json).status == 'ok'
 
-    - name: Check both Caddy routes with the public certificate and hostname
+    - name: Verify local Caddy routes with the public TLS hostname via curl --resolve  # noqa: command-instead-of-module
       ansible.builtin.command: >-
         curl -fsS --max-time 10 --noproxy '*' --output /dev/null
         --resolve {{ gradellm_domain }}:443:127.0.0.1 https://{{ gradellm_domain }}{{ item }}

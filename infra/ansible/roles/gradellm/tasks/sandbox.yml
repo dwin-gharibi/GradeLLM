@@ -42,3 +42,4 @@
     stdin: "{{ gradellm_sandbox_recipe }}"
     stdin_add_newline: false
   when: not (gradellm_matching_sandbox.stdout | trim)
+  changed_when: true
