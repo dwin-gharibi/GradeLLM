@@ -1,0 +1,8 @@
+environment = "staging"
+region      = "eu-west-1"
+
+availability_zones    = ["eu-west-1a", "eu-west-1b", "eu-west-1c"]
+database_instance_class = "db.t4g.medium"
+redis_node_type         = "cache.t4g.small"
+
+asset_retention_days = 730
