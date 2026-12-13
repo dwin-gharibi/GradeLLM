@@ -11,6 +11,10 @@ import { Shell } from "@/components/shell";
 import { ThemeProvider, ThemeScript } from "@/components/theme";
 import { SITE_ONLY } from "@/lib/site-mode";
 
+const shareImage = SITE_ONLY
+  ? "https://gradellm.dwin.codes/guides/gradellm.png"
+  : undefined;
+
 export const metadata: Metadata = {
   title: { default: "GradeLLM, grade but lovely!", template: "%s · GradeLLM" },
   description:
@@ -21,7 +25,20 @@ export const metadata: Metadata = {
     description:
       "Grade code, notebooks and reports with your rubric. Trace each deduction to a test, a line of code or a passage in the work.",
     type: "website",
+    images: shareImage
+      ? [
+          {
+            url: shareImage,
+            width: 1280,
+            height: 640,
+            alt: "GradeLLM combines code, tests and judge feedback into a grade.",
+          },
+        ]
+      : undefined,
   },
+  twitter: shareImage
+    ? { card: "summary_large_image", images: [shareImage] }
+    : undefined,
   icons: {
     icon: [{ url: "/mark.svg", type: "image/svg+xml" }],
     apple: "/mark.svg",
