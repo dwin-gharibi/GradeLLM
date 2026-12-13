@@ -1,0 +1,230 @@
+{{- if .Values.networkPolicy.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "gradellm.fullname" . }}-default-deny
+  labels: {{- include "gradellm.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "gradellm.selectorLabels" . | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "gradellm.fullname" . }}-frontend
+  labels: {{- include "gradellm.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "gradellm.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: frontend
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: ingress-nginx}
+      ports:
+        - {protocol: TCP, port: 3000}
+  egress:
+    - to: [{namespaceSelector: {}}]
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - podSelector:
+            matchLabels: {{- include "gradellm.selectorLabels" . | nindent 14 }}
+              app.kubernetes.io/component: api
+      ports:
+        - {protocol: TCP, port: 8000}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "gradellm.fullname" . }}-api
+  labels: {{- include "gradellm.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "gradellm.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: api
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: ingress-nginx}
+        - podSelector:
+            matchLabels: {{- include "gradellm.selectorLabels" . | nindent 14 }}
+            matchExpressions:
+              - key: app.kubernetes.io/component
+                operator: In
+                values: [frontend, test-api]
+      ports:
+        - {protocol: TCP, port: 8000}
+    {{- if .Values.observability.metrics.enabled }}
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: monitoring}
+      ports:
+        - {protocol: TCP, port: {{ .Values.observability.metrics.port }}}
+    {{- end }}
+{{- if .Values.observability.metrics.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "gradellm.fullname" . }}-worker-metrics
+spec:
+  podSelector:
+    matchLabels: {{- include "gradellm.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: worker
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: monitoring}
+      ports: [{protocol: TCP, port: {{ .Values.observability.metrics.port }}}]
+{{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "gradellm.fullname" . }}-backend-egress
+  labels: {{- include "gradellm.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "gradellm.selectorLabels" . | nindent 6 }}
+    matchExpressions:
+      - key: app.kubernetes.io/component
+        operator: In
+        values: [api, worker, beat, test-migrations]
+  policyTypes: [Egress]
+  egress:
+    - to: [{namespaceSelector: {}}]
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - ports:
+        - {protocol: TCP, port: 5432}
+        - {protocol: TCP, port: 6379}
+    {{- if .Values.litellm.enabled }}
+    - to:
+        - podSelector:
+            matchLabels: {{- include "gradellm.selectorLabels" . | nindent 14 }}
+              app.kubernetes.io/component: litellm
+      ports: [{protocol: TCP, port: 4000}]
+    {{- end }}
+    {{- range .Values.networkPolicy.allowedEgressCIDRs }}
+    - to: [{ipBlock: {cidr: {{ . | quote }}}}]
+      ports: [{protocol: TCP, port: 443}]
+    {{- end }}
+{{- if .Values.mail.host }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "gradellm.fullname" . }}-api-mail
+spec:
+  podSelector:
+    matchLabels: {{- include "gradellm.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: api
+  policyTypes: [Egress]
+  egress:
+    - to:
+        {{- range .Values.mail.egressCIDRs }}
+        - ipBlock: {cidr: {{ . | quote }}}
+        {{- end }}
+      ports: [{protocol: TCP, port: {{ .Values.mail.port }}}]
+{{- end }}
+{{- with .Values.sandbox.controlPlaneEgress }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "gradellm.fullname" $ }}-sandbox-control
+  labels: {{- include "gradellm.labels" $ | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "gradellm.selectorLabels" $ | nindent 6 }}
+      app.kubernetes.io/component: worker
+    matchExpressions:
+      - {key: gradellm.io/pool, operator: In, values: [runner, agent]}
+  policyTypes: [Egress]
+  egress:
+    {{- range . }}
+    - to: [{ipBlock: {cidr: {{ .cidr | quote }}}}]
+      ports: [{protocol: TCP, port: {{ .port }}}]
+    {{- end }}
+{{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "gradellm.fullname" . }}-test-api-egress
+  labels: {{- include "gradellm.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "gradellm.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: test-api
+  policyTypes: [Egress]
+  egress:
+    - to: [{namespaceSelector: {}}]
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - podSelector:
+            matchLabels: {{- include "gradellm.selectorLabels" . | nindent 14 }}
+              app.kubernetes.io/component: api
+      ports:
+        - {protocol: TCP, port: 8000}
+{{- if .Values.migrations.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "gradellm.fullname" . }}-migrate-egress
+  labels: {{- include "gradellm.labels" . | nindent 4 }}
+  annotations:
+    "helm.sh/hook": pre-install,pre-upgrade
+    "helm.sh/hook-weight": "-10"
+    "helm.sh/hook-delete-policy": before-hook-creation
+spec:
+  podSelector:
+    matchLabels: {{- include "gradellm.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: migrate
+  policyTypes: [Egress]
+  egress:
+    - to: [{namespaceSelector: {}}]
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - ports: [{protocol: TCP, port: 5432}]
+{{- end }}
+{{- if .Values.litellm.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "gradellm.fullname" . }}-litellm
+  labels: {{- include "gradellm.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "gradellm.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: litellm
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {{- include "gradellm.selectorLabels" . | nindent 14 }}
+            matchExpressions:
+              - {key: app.kubernetes.io/component, operator: In, values: [worker, api]}
+      ports: [{protocol: TCP, port: 4000}]
+  egress:
+    - to: [{namespaceSelector: {}}]
+      ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, 169.254.0.0/16]
+      ports: [{protocol: TCP, port: 443}]
+{{- end }}
+{{- end }}

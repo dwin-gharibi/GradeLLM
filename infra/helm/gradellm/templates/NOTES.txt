@@ -1,0 +1,72 @@
+GradeLLM {{ .Chart.AppVersion }} is installed as {{ .Release.Name }}.
+
+{{ if .Values.ingress.enabled -}}
+Console:  http{{ if .Values.ingress.tls.enabled }}s{{ end }}://{{ .Values.ingress.host }}
+API:      http{{ if .Values.ingress.tls.enabled }}s{{ end }}://{{ .Values.ingress.host }}/api/v1/
+{{- else -}}
+No ingress is enabled. Reach the API with:
+
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "gradellm.fullname" . }}-api 8000:80
+{{- end }}
+
+Check what this deployment can actually do - which judges have credentials,
+which OCR engines are installed, which connectors are configured:
+
+  curl http{{ if .Values.ingress.tls.enabled }}s{{ end }}://{{ .Values.ingress.host }}/api/v1/capabilities/
+
+Postgres and Redis are expected outside the cluster. Their URLs come from the
+secret {{ .Values.existingSecret }}, which this chart does not create:
+
+  kubectl -n {{ .Release.Namespace }} create secret generic {{ .Values.existingSecret }} \
+    --from-literal=DATABASE_URL=postgres://... \
+    --from-literal=CELERY_BROKER_URL=redis://redis:6379/0 \
+    --from-literal=CELERY_RESULT_BACKEND=redis://redis:6379/1 \
+    --from-literal=REDIS_URL=redis://redis:6379/2 \
+    --from-literal=DJANGO_SECRET_KEY=$(openssl rand -hex 32)
+
+Use REDIS_URL for the shared cache and CELERY_BROKER_URL for task delivery.
+Use a third database for task results or omit CELERY_RESULT_BACKEND to keep
+the Django database backend. Never reuse the old cache database for results
+while it still contains live keys. KEDA must use
+the task broker's host, port, database and authentication. Use shared
+S3-compatible storage for assets and exports across replicas.
+
+{{ if .Values.networkPolicy.enabled -}}
+Configure networkPolicy.allowedEgressCIDRs for HTTPS to your object store,
+model providers, and enabled integrations. The chart allows database and
+Redis traffic on TCP 5432 and 6379.
+{{- end }}
+
+{{ if eq .Values.sandbox.provider "kubernetes" -}}
+The runner and agent pools use direct Kubernetes. Verify kubectl in their worker
+image, the scoped kubeconfig, the dedicated namespace and the isolated runtime.
+Run a connection check with a test profile before enabling graded workloads.
+{{- else if eq .Values.sandbox.provider "opensandbox" -}}
+The runner and agent pools use OpenSandbox. Verify the worker-only Secret and
+HTTPS egress to the approved endpoint. Run a connection check before grading.
+{{- else if .Values.sandbox.hostSocket.enabled -}}
+The runner and agent pools mount the node Docker socket. Use dedicated, tainted
+nodes with an authorized Docker daemon and the configured sandbox image. Dockerd
+must be able to read the shared sandbox working directory. Set
+sandbox.hostSocket.groupId to the socket group ID if workers need it. Pod RuntimeClass
+settings apply to the workers and do not configure the Docker child runtime.
+{{- else -}}
+The Docker sandbox is disabled. Runs can collect static evidence and text
+verdicts. Enable sandbox.hostSocket only on a dedicated runner and agent node pool.
+{{- end }}
+
+{{ if eq .Values.config.defaultJudges "claude" -}}
+No LLM credential is required. Without one, GradeLLM grades on rules, static
+analysis, sandboxed execution and the deterministic judge - at lower
+confidence, never at a lower mark. Add ANTHROPIC_API_KEY or OPENROUTER_API_KEY
+to the secret above to enable model judges.
+{{- end }}
+
+To change the model used by langgraph-agentic, set config.extraEnv's
+GRADELLM_AGENT_MODEL to a backend:model identifier and provide its credential.
+
+{{ if not .Values.image.digest -}}
+Warning: image.digest is unset, so replicas are pinned only by tag. Two pods of
+this release can end up running different code if the tag moves. Set
+image.digest for production.
+{{- end }}
