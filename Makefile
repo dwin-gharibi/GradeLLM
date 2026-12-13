@@ -62,7 +62,8 @@ check-compose:
 
 check-diagrams:
 	$(PYTHON) -c 'import sys; from PIL import Image; [Image.open(f, formats=["PNG"]).load() for f in sys.argv[1:]]' \
-		$(addprefix $(DIAGRAMS)/,grade-system.png deployment.png pipeline.png scoring.png)
+		$(addprefix $(DIAGRAMS)/,grade-system.png deployment.png pipeline.png scoring.png) \
+		frontend/public/guides/grade-system-overview.png
 	$(PYTHON) -c 'from PIL import Image; Image.open("frontend/public/guides/grade-system.webp", formats=["WEBP"]).load()'
 	$(PYTHON) -c 'import sys, xml.etree.ElementTree as ET; roots = (ET.parse(f).getroot() for f in sys.argv[1:]); assert all(r.tag == "{http://www.w3.org/2000/svg}svg" and r.get("viewBox") for r in roots)' \
 		$(DIAGRAMS)/grade-system.svg docs/assets/branding/gradellm.svg docs/assets/illustrations/evidence-trace.svg \

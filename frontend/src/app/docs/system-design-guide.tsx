@@ -356,6 +356,7 @@ export default function SystemDesignGuide() {
       <GuideFigure
         kind="diagram"
         src="/guides/grade-system-overview.svg"
+        still="/guides/grade-system-overview.png"
         fullSize="/guides/grade-system.webp"
         width={1440}
         height={800}

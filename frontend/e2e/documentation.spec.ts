@@ -225,6 +225,11 @@ test("system design follows an attempt through six services", async ({
   await expect
     .poll(() => chart.evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBeGreaterThan(1000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect
+    .poll(() => chart.evaluate((img: HTMLImageElement) => img.currentSrc))
+    .toContain("/guides/grade-system-overview.png");
+  await chart.evaluate((img: HTMLImageElement) => img.decode());
 });
 
 test("search opens a section directly and keeps it clear of the header", async ({

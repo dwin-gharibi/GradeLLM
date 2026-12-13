@@ -29,6 +29,7 @@ export function Screenshot({ name }: { name: keyof typeof pictures }) {
 export function GuideFigure({
   src,
   fullSize = src,
+  still,
   width,
   height,
   caption,
@@ -36,6 +37,7 @@ export function GuideFigure({
 }: {
   src: string;
   fullSize?: string;
+  still?: string;
   width: number;
   height: number;
   caption: string;
@@ -50,15 +52,20 @@ export function GuideFigure({
         rel="noopener noreferrer"
         aria-label={`Open full-size ${kind} in a new tab. ${caption}`}
       >
-        <Image
-          src={src}
-          unoptimized
-          loading="lazy"
-          width={width}
-          height={height}
-          alt={caption}
-          className="block h-auto w-full cursor-zoom-in"
-        />
+        <picture>
+          {still && (
+            <source media="(prefers-reduced-motion: reduce)" srcSet={still} />
+          )}
+          <Image
+            src={src}
+            unoptimized
+            loading="lazy"
+            width={width}
+            height={height}
+            alt={caption}
+            className="block h-auto w-full cursor-zoom-in"
+          />
+        </picture>
       </a>
       <figcaption className="mt-2 flex gap-2 text-[13px] leading-relaxed text-ink-muted">
         <Expand aria-hidden size={15} className="mt-0.5 shrink-0" />

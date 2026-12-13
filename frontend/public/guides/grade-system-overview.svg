@@ -216,11 +216,13 @@
       <ellipse cy="-88" rx="62" ry="36" class="face"/>
       <ellipse cy="-88" rx="51" ry="29" class="side"/>
       <path class="signal" stroke-width="4" d="M-19-19 0-8 19-19M0-8V8"/>
-      <g transform="translate(0 -81)" class="float">
-        <path class="shade" d="M-33-25 0-6 33-25V0L0 19-33 0Z"/>
-        <path class="green" d="M0-6 33-25V0L0 19Z"/>
-        <path class="face" d="M-33-25 0-44 33-25 0-6Z"/>
-        <path class="pencil" d="M-17-34 16-15V-5"/>
+      <g transform="translate(0 -81)">
+        <g class="float">
+          <path class="shade" d="M-33-25 0-6 33-25V0L0 19-33 0Z"/>
+          <path class="green" d="M0-6 33-25V0L0 19Z"/>
+          <path class="face" d="M-33-25 0-44 33-25 0-6Z"/>
+          <path class="pencil" d="M-17-34 16-15V-5"/>
+        </g>
       </g>
     </g>
     <g transform="translate(899 575) scale(.89)">

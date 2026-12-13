@@ -145,9 +145,12 @@ Use **Sync now** to verify the first import before scheduling more. Before enabl
 
 [Follow one attempt](https://gradellm.dwin.codes/docs/system-design) from upload to release. The arrows trace the grading path. The worker can run tests in an isolated sandbox and request a model judgment when the rubric calls for it.
 
-[![GradeLLM on Kubernetes. Django queues a run through Redis. One Celery worker collects evidence and scores the rubric. Django and Celery share PostgreSQL and MinIO or S3.](frontend/public/guides/grade-system-overview.svg)](docs/assets/diagrams/grade-system.svg)
+<a href="docs/assets/diagrams/grade-system.svg"><picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="frontend/public/guides/grade-system-overview.png">
+  <img src="frontend/public/guides/grade-system-overview.svg" alt="GradeLLM on Kubernetes. Django queues a run through Redis. One Celery worker collects evidence and scores the rubric. Django and Celery share PostgreSQL and MinIO or S3.">
+</picture></a>
 
-[Detailed Kubernetes map](docs/assets/diagrams/grade-system.svg) · [Download the service map as a PNG](docs/assets/diagrams/grade-system.png)
+[Overview (PNG)](frontend/public/guides/grade-system-overview.png) · [Detailed Kubernetes map](docs/assets/diagrams/grade-system.svg) · [Print map (PNG)](docs/assets/diagrams/grade-system.png)
 
 | Component | Responsibility |
 | --- | --- |
