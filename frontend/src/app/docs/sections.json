@@ -1,0 +1,304 @@
+{
+  "": {
+    "paths": "Find a starting point for your role",
+    "workflow": "How grading works",
+    "reviewers": "When does an agent help?",
+    "release": "Who sees the result?"
+  },
+  "first-grade": {
+    "question": "Set a question worth 10 points",
+    "solution": "Enter a working solution",
+    "test": "Test a negative sum",
+    "failing-case": "Make the same test fail"
+  },
+  "learners": {
+    "find-your-assignment": "Find the right assignment",
+    "submit-files": "Hand in a diagram and a written answer",
+    "verify-attempt": "Check what arrived before submitting again",
+    "read-feedback": "Read a released grade",
+    "submission-help": "Resolve a hand-in problem"
+  },
+  "class-setup": {
+    "workspace": "Start with one instructor and one student",
+    "rubric": "Prepare a 100-point writing rubric",
+    "assignment": "Give the class a complete brief",
+    "policy": "Allow one revision and review every grade",
+    "student": "Verify the student account and hand-in",
+    "release": "Grade one attempt and confirm the student can read it"
+  },
+  "grading": {
+    "points": "Divide 100 points across three criteria",
+    "evidence": "Choose how evidence contributes",
+    "trial": "Run a small trial"
+  },
+  "tests": {
+    "define-suite": "Choose what the tests should measure",
+    "write-cases": "Check the output and the return value",
+    "verify-suite": "Try a correct answer and a known mistake",
+    "choose-assertion": "Decide whether extra output should cost points",
+    "diagnose-tests": "Investigate a surprising result"
+  },
+  "judges": {
+    "choose-judges": "Find a judge that can read the answer",
+    "profiles": "Reuse instructions for a particular judge",
+    "score-sample": "Score an answer with a known omission",
+    "calibrate": "Test a plausible wrong answer",
+    "read-consensus": "Trace a disagreement to its source",
+    "apply-panel": "Use the panel on a recorded submission",
+    "check-reliability": "Check performance against corrections"
+  },
+  "pipelines": {
+    "design": "Decide what each grader should check",
+    "graders": "Give each grader a point budget",
+    "policy": "Set separate thresholds for passing and review",
+    "run": "Run the saved version and check the evidence",
+    "comparison": "Compare two versions against an instructor score",
+    "recovery": "Resolve a blocked or incomplete run"
+  },
+  "agents": {
+    "reviewer": "Define a reviewer for one question",
+    "tools": "Limit the reviewer to the tools it needs",
+    "sandbox": "Choose how the reviewer handles files",
+    "harness": "Control delegation and investigation length",
+    "mcp": "Give a reviewer access to a fixed course reference",
+    "team": "Assign the reviewer to a practice assignment",
+    "voice-and-images": "Grade a diagram and a spoken explanation",
+    "research": "Check a claim against public references",
+    "evidence": "Verify what the reviewer actually did",
+    "live-example": "How two reviewers scored four answers",
+    "api": "Reproduce the profile through the API"
+  },
+  "extensions": {
+    "choose": "Decide what the reviewer needs to find",
+    "skill": "Build a report checklist",
+    "matching": "Test where a match can mislead you",
+    "plugin": "Combine the checklist with a Markdown outline",
+    "verify": "Check a second report before assigning the plugin",
+    "assign": "Give one practice reviewer the combined tool",
+    "retire": "Change or retire a shared check"
+  },
+  "inputs": {
+    "criterion": "Try a single criterion",
+    "readable": "Check what the judge can read",
+    "feedback": "Read the panel’s feedback"
+  },
+  "file-checks": {
+    "receipt": "Check what arrived",
+    "inspect": "Try extraction without grading",
+    "documents": "Find missing text in reports and scans",
+    "notebooks": "Read notebook history carefully",
+    "recover": "Choose the right recovery"
+  },
+  "course": {
+    "reuse-question": "Reuse the question and its grading rules",
+    "class-sample": "Grade three answers to the same question",
+    "attempts": "Record Mina’s revision",
+    "compare-attempts": "Compare the two attempts",
+    "feedback": "Check the feedback against the code",
+    "release-checklist": "Check each result before release"
+  },
+  "integrations": {
+    "canvas": "Connect a Canvas assignment",
+    "import": "Preview the import",
+    "gradebook": "Verify the score in Canvas",
+    "notifications": "Notify a reviewer privately"
+  },
+  "connectors": {
+    "choose-connector": "Find your platform",
+    "prerequisites": "Prepare access and settings",
+    "connect": "Add the connection",
+    "verify": "Verify a practice transfer",
+    "troubleshoot": "Resolve missing activity"
+  },
+  "results": {
+    "review": "Start with the reason for review",
+    "decision": "Choose a response",
+    "comparison": "Compare runs before release"
+  },
+  "evidence": {
+    "run": "Start with the exact attempt",
+    "find": "Find the check behind a score",
+    "sources": "Check what the source can establish",
+    "missing": "Work out why a result is missing",
+    "share": "Hand off a finding for review"
+  },
+  "compare": {
+    "pair": "Choose two runs that answer the same question",
+    "scale": "Read the direction and units of the change",
+    "criteria": "Find the criterion that explains the difference",
+    "observations": "Trace a score back to the work",
+    "audit": "Check what changed between evaluations",
+    "correction": "Correct a score on the intended run"
+  },
+  "integrity": {
+    "window": "Choose the assignment and recent runs",
+    "groups": "Separate shared materials from learner contributions",
+    "signals": "Read the signals behind one flag",
+    "decision": "Record a decision another reviewer can verify",
+    "holds": "Verify the grade and release status separately"
+  },
+  "exports": {
+    "scope": "Decide which attempts belong in the file",
+    "archive": "Build an assignment archive",
+    "api": "Export a specific set of runs",
+    "recovery": "Find a missing row or download"
+  },
+  "transfers": {
+    "first-batch": "Import a practice roster",
+    "submission-files": "Attach work to the right learner",
+    "grade-corrections": "Correct a criterion without publishing",
+    "download": "Choose the right file for the audience",
+    "board-sharing": "Share standings without sharing a gradebook",
+    "transfer-api": "Automate a checked transfer"
+  },
+  "workspace": {
+    "scope": "Choose who the change affects",
+    "grace-period": "Give one assignment a grace period",
+    "access": "Give people and services access"
+  },
+  "policies": {
+    "layers": "Find the setting that controls an assignment",
+    "example": "Allow one revision on a practice assignment",
+    "release": "Diagnose a grade that stayed private",
+    "history": "Review a change before rolling it back",
+    "restore": "Repair the smallest affected scope"
+  },
+  "access": {
+    "choose-roles": "Choose a role for each person",
+    "add-members": "Bring a class into the workspace",
+    "verify-student": "Check access before opening the course",
+    "change-access": "Change a role or remove access",
+    "issue-key": "Give a reporting job a scoped key",
+    "rotate-key": "Replace, rotate or revoke a key"
+  },
+  "gateway": {
+    "models": "Check which models can serve a request",
+    "limits": "Choose limits for one service",
+    "keys": "Grant only the permissions this service needs",
+    "verify": "Verify the key with one local request",
+    "model-trial": "Confirm the model that actually graded the work",
+    "ledger": "Trace spending to individual calls",
+    "refusals": "Find the reason a call stopped"
+  },
+  "sandboxes": {
+    "session": "Choose a session for the reviewer",
+    "runner": "Run a session in Docker",
+    "targets": "Grant access to a target",
+    "opensandbox": "Connect an OpenSandbox service",
+    "kubernetes": "Create a Pod through the Kubernetes API",
+    "other-drivers": "Connect VM, CubeSandbox and custom services",
+    "assign": "Define a sandbox and assign it",
+    "sandbox-api": "Manage profiles through the API",
+    "diagnostics": "Check a real connection",
+    "research": "Enable public research for one workspace",
+    "verify": "Verify calls and handle missing evidence"
+  },
+  "api": {
+    "authentication": "Connect to a workspace",
+    "judge": "Judge a single answer",
+    "saved-grades": "Create a saved grade",
+    "files": "Inspect an attachment",
+    "results": "Read and release results",
+    "integrations": "Automate imports and delivery",
+    "errors": "Handle errors",
+    "architecture": "Architecture and API tools"
+  },
+  "multipart": {
+    "prepare": "Prepare the assignment and files",
+    "curl": "Upload with cURL",
+    "python": "Send the same files with Python",
+    "fields": "Choose form fields for your application",
+    "grade": "Grade the saved attempt",
+    "errors": "Recover from a failed upload"
+  },
+  "webhooks": {
+    "events": "Choose the event your application needs",
+    "connection": "Limit delivery to one assignment",
+    "payload": "Read a release request",
+    "verification": "Verify the signature before parsing JSON",
+    "delivery-check": "Verify delivery and recover missed events",
+    "incoming": "Receiving webhooks in GradeLLM"
+  },
+  "api-workflow": {
+    "connect": "Connect the Python client to a practice workspace",
+    "prepare": "Create a five-point rubric and assignment once",
+    "submit": "Save the answer and start a single run",
+    "report": "Poll by run ID and inspect the report",
+    "recovery": "Recover without creating another attempt"
+  },
+  "system-design": {
+    "trace": "Follow one attempt",
+    "records": "Find the record you need",
+    "data": "Separate permanent records from temporary state",
+    "redis": "Separate Redis queues, results and caches",
+    "queues": "Diagnose a queued run",
+    "routing": "Route a model request",
+    "litellm": "Connect LiteLLM Proxy",
+    "trust": "Trace access across service boundaries",
+    "isolation": "Keep execution separate from the API",
+    "kubernetes": "Roll out on Kubernetes",
+    "scale": "Plan for a submission deadline"
+  },
+  "deployment": {
+    "choose": "Choose where GradeLLM will run",
+    "docker": "Start GradeLLM with Docker Compose",
+    "access": "Control registration and sign-in",
+    "request-flow": "Find where a request stops",
+    "rollout": "Roll out a production release"
+  },
+  "minio": {
+    "records": "Find the original file",
+    "setup": "Prepare a private MinIO bucket",
+    "pause": "Prepare a new or existing installation",
+    "migrate": "Copy and verify existing files",
+    "verify": "Check the path from upload to download",
+    "recover": "Diagnose a failure and restore service",
+    "production": "Connect an external S3 service"
+  },
+  "kubernetes": {
+    "choice": "Choose a worker layout",
+    "prepare": "Prepare the namespace",
+    "values": "Set the public URL and network boundaries",
+    "helm": "Install or upgrade with Helm",
+    "kustomize": "Alternative release with Kustomize",
+    "rollout": "Decide whether to open traffic"
+  },
+  "ansible": {
+    "host": "Prepare a dedicated Linux host",
+    "vault": "Keep deployment settings separate from secrets",
+    "deploy": "Check the target and deploy",
+    "owner": "Check TLS and create the first owner",
+    "runner": "Decide whether to run submitted code",
+    "restore": "Prove that a backup can be restored"
+  },
+  "infrastructure": {
+    "scope": "Identify what this module creates",
+    "state": "Prepare a private working directory",
+    "plan": "Validate, estimate and approve",
+    "handoff": "Connect the application"
+  },
+  "release": {
+    "before": "Prepare a reversible release",
+    "check": "Check the deployment from both sides",
+    "exercise": "Run a practice class",
+    "load": "Measure your own workload",
+    "recovery": "Pause and recover"
+  },
+  "troubleshooting": {
+    "sign-in": "I can’t sign in",
+    "queue": "A run stays pending",
+    "scores": "A score is missing or looks wrong",
+    "release": "Staff see the grade but the learner can’t",
+    "imports": "Imports are missing or duplicated",
+    "notifications": "An alert or gradebook update never arrived",
+    "health": "Check the Docker Compose services",
+    "handoff": "Hand off an unresolved issue"
+  },
+  "glossary": {
+    "records": "Assignment, submission and run",
+    "status": "What each run status means",
+    "points": "Score, evidence and confidence",
+    "visibility": "Pass, review and release",
+    "identifiers": "Workspace, keys and identifiers"
+  }
+}
