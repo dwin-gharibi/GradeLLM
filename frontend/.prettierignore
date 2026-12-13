@@ -1,0 +1,9 @@
+.next/
+node_modules/
+dist/
+coverage/
+guide-frames/
+blob-report/
+playwright-report/
+test-results/
+package-lock.json
