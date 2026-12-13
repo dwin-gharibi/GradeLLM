@@ -1,0 +1,327 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Build and verify everything, publish nothing
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.resolve.outputs.version }}
+      publish: ${{ steps.resolve.outputs.publish }}
+      repository: ${{ steps.resolve.outputs.repository }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: resolve
+        run: |
+          declared="$(tr -d '[:space:]' < VERSION)"
+          echo "repository=${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+          echo "version=$declared" >> "$GITHUB_OUTPUT"
+
+          if [ "${{ github.event_name }}" = push ]; then
+            tagged="${GITHUB_REF_NAME#v}"
+            if [ "$tagged" != "$declared" ]; then
+              echo "::error::tag $GITHUB_REF_NAME does not match VERSION ($declared)"
+              exit 1
+            fi
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          elif [ "${{ inputs.dry_run }}" = false ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+
+      - name: Every artefact in the tree names this version
+        run: |
+          pip install --quiet pyyaml
+          python - <<'PY'
+          import json, pathlib, re, sys, yaml
+
+          version = pathlib.Path("VERSION").read_text().strip()
+          chart = yaml.safe_load(pathlib.Path("infra/helm/gradellm/Chart.yaml").read_text())
+          sdk = pathlib.Path("sdk/python/pyproject.toml").read_text()
+          console = json.loads(pathlib.Path("frontend/package.json").read_text())
+
+          found = {
+              "chart version": chart["version"],
+              "chart appVersion": str(chart["appVersion"]),
+              "sdk": re.search(r'^version = "(.*)"$', sdk, re.M).group(1),
+              "console": console["version"],
+          }
+          wrong = {k: v for k, v in found.items() if v != version}
+          if wrong:
+              sys.exit(f"VERSION is {version} but {wrong}")
+          print(f"every artefact says {version}")
+          PY
+
+  images:
+    needs: version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      attestations: write
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: backend
+            dockerfile: infra/docker/backend.Dockerfile
+          - name: frontend
+            dockerfile: infra/docker/frontend.Dockerfile
+          - name: sandbox
+            dockerfile: infra/docker/sandbox.Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        if: needs.version.outputs.publish == 'true'
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ needs.version.outputs.repository }}/${{ matrix.name }}
+          tags: |
+            type=semver,pattern={{version}},value=v${{ needs.version.outputs.version }}
+            type=semver,pattern={{major}}.{{minor}},value=v${{ needs.version.outputs.version }}
+            type=raw,value=v${{ needs.version.outputs.version }}
+            type=raw,value=latest
+
+      - id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          push: ${{ needs.version.outputs.publish == 'true' }}
+          load: ${{ needs.version.outputs.publish != 'true' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          provenance: mode=max
+          sbom: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Check runtime commands in the built image
+        run: |
+          image="$(echo '${{ steps.meta.outputs.tags }}' | head -1)"
+          case "${{ matrix.name }}" in
+            backend)
+              docker run --rm --entrypoint gunicorn "$image" --version
+              docker run --rm --entrypoint sh "$image" -c 'celery --version && docker --version'
+              ;;
+            frontend)
+              docker run --rm --entrypoint sh "$image" -c \
+                'test -f server.js && test -d .next/static && test "$HOSTNAME" = 0.0.0.0'
+              ;;
+            sandbox)
+              docker run --rm --entrypoint sh "$image" -c \
+                'python -c "import unittest, pytest" && node --version && javac -version'
+              ;;
+          esac
+
+      - uses: actions/attest-build-provenance@v2
+        if: needs.version.outputs.publish == 'true'
+        with:
+          subject-name: ${{ env.REGISTRY }}/${{ needs.version.outputs.repository }}/${{ matrix.name }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+
+  chart:
+    needs: version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.16.3
+
+      - name: Package the chart
+        run: |
+          helm lint infra/helm/gradellm
+          helm package infra/helm/gradellm --destination dist/
+
+      - name: Push it to the registry
+        if: needs.version.outputs.publish == 'true'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" \
+            | helm registry login ${{ env.REGISTRY }} -u ${{ github.actor }} --password-stdin
+          helm push "dist/gradellm-${{ needs.version.outputs.version }}.tgz" \
+            "oci://${{ env.REGISTRY }}/${{ needs.version.outputs.repository }}/charts"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: helm-chart
+          path: dist/*.tgz
+
+  sdk:
+    needs: version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+
+      - name: Build and check the distribution
+        working-directory: sdk/python
+        run: |
+          python -m pip install --upgrade pip build twine
+          python -m build
+          twine check dist/*
+
+      - name: The wheel installs and imports on its own
+        working-directory: sdk/python
+        run: |
+          python -m venv /tmp/sdk-check
+          /tmp/sdk-check/bin/pip install --quiet dist/*.whl
+          /tmp/sdk-check/bin/python -c "
+          import gradellm_client
+          assert gradellm_client.__version__ == '${{ needs.version.outputs.version }}', (
+              f'the wheel reports {gradellm_client.__version__}'
+          )
+          print('gradellm-client', gradellm_client.__version__, 'imports clean')
+          "
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdk-dist
+          path: sdk/python/dist/*
+
+      - name: Publish to PyPI
+        if: needs.version.outputs.publish == 'true' && vars.PYPI_PUBLISH == 'true'
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: sdk/python/dist
+
+  manifests:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.16.3
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+
+      - name: Install kustomize
+        run: |
+          curl -sSL -o kustomize.tar.gz \
+            https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv5.5.0/kustomize_v5.5.0_linux_amd64.tar.gz
+          tar xzf kustomize.tar.gz
+          sudo install -m 0755 kustomize /usr/local/bin/kustomize
+
+      - name: Render what this release deploys
+        run: |
+          mkdir -p dist
+          helm template gradellm infra/helm/gradellm \
+            --namespace gradellm > dist/gradellm-helm-${{ needs.version.outputs.version }}.yaml
+          kustomize build infra/k8s/overlays/production \
+            > dist/gradellm-kustomize-${{ needs.version.outputs.version }}.yaml
+
+      - name: Publish the API this release speaks
+        working-directory: backend
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.dev
+          DJANGO_SECRET_KEY: only-for-generating-a-document-not-a-deployment-secret
+        run: |
+          pip install --quiet -r requirements/base.txt openapi-spec-validator
+          python manage.py spectacular \
+            --file ../dist/gradellm-openapi-${{ needs.version.outputs.version }}.yaml
+          python - <<'PY'
+          import glob
+
+          from openapi_spec_validator import validate
+          from openapi_spec_validator.readers import read_from_filename
+
+          path = glob.glob("../dist/gradellm-openapi-*.yaml")[0]
+          document, _ = read_from_filename(path)
+          validate(document)
+          print(f"{len(document['paths'])} paths, valid OpenAPI {document['openapi']}")
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: manifests
+          path: dist/*.yaml
+
+  publish:
+    needs: [version, images, chart, sdk, manifests]
+    if: needs.version.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Draw up the release
+        run: |
+          mkdir -p dist
+          find artifacts -type f \( -name '*.tgz' -o -name '*.whl' -o -name '*.tar.gz' \
+            -o -name '*.yaml' \) -exec cp {} dist/ \;
+          ls -la dist/
+
+          version="${{ needs.version.outputs.version }}"
+          repository="${{ env.REGISTRY }}/${{ needs.version.outputs.repository }}"
+          cat > dist/NOTES.md <<NOTES
+          ## Images
+
+          \`\`\`
+          docker pull $repository/backend:$version
+          docker pull $repository/frontend:$version
+          docker pull $repository/sandbox:$version
+          \`\`\`
+
+          Each is published with build provenance; verify one with:
+
+          \`\`\`
+          gh attestation verify oci://$repository/backend:$version --repo ${{ github.repository }}
+          \`\`\`
+
+          ## Chart
+
+          \`\`\`
+          helm install gradellm oci://$repository/charts/gradellm --version $version
+          \`\`\`
+
+          The rendered manifests for both Helm and Kustomize are attached, so you
+          can read exactly what this tag deploys before installing it.
+          NOTES
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          body_path: dist/NOTES.md
+          generate_release_notes: true
+          fail_on_unmatched_files: true
