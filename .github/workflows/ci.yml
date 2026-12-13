@@ -1,0 +1,500 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "claude/**", "feat/**"]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DJANGO_SETTINGS_MODULE: config.settings.test
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: gradellm
+          POSTGRES_PASSWORD: gradellm
+          POSTGRES_DB: gradellm
+        options: >-
+          --health-cmd pg_isready --health-interval 10s
+          --health-timeout 5s --health-retries 5
+        ports: ["5432:5432"]
+      redis:
+        image: redis:7
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 10s
+          --health-timeout 5s --health-retries 5
+        ports: ["6379:6379"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.16.3
+
+      - name: Install kustomize
+        run: |
+          curl -sSL -o kustomize.tar.gz \
+            https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv5.5.0/kustomize_v5.5.0_linux_amd64.tar.gz
+          tar xzf kustomize.tar.gz
+          sudo install -m 0755 kustomize /usr/local/bin/kustomize
+          rm kustomize kustomize.tar.gz
+
+      - name: Install dependencies
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements/dev.txt
+
+      - name: Lint
+        working-directory: backend
+        run: |
+          ruff check gradellm config tests
+          ruff format --check gradellm config tests
+
+      - name: Typecheck
+        working-directory: backend
+        run: |
+          mypy --follow-imports=silent \
+            gradellm/judges/pipeline.py \
+            gradellm/judges/providers/agentic.py \
+            gradellm/integrations/egress.py \
+            gradellm/integrations/providers/delivery.py
+
+      - name: Check for missing migrations
+        working-directory: backend
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Test
+        working-directory: backend
+        env:
+          DATABASE_URL: postgres://gradellm:gradellm@localhost:5432/gradellm
+          REDIS_URL: redis://localhost:6379/1
+          CELERY_BROKER_URL: redis://localhost:6379/0
+        run: pytest --cov=gradellm --cov-report=term-missing
+
+      - name: Grade a cohort end to end
+        working-directory: backend
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.dev
+          DATABASE_URL: postgres://gradellm:gradellm@localhost:5432/gradellm
+          REDIS_URL: redis://localhost:6379/1
+          GRADELLM_DEFAULT_JUDGES: heuristic
+          GRADELLM_SANDBOX_PROVIDER: local
+          DJANGO_CELERY_EAGER: "1"
+        run: |
+          python manage.py migrate --no-input
+          python manage.py seed_demo --evaluate
+          python manage.py seed_cohort --size 12
+          python - <<'PY'
+          import django; django.setup()
+          from gradellm.evidence.models import Evidence
+          from gradellm.scoring.models import Grade
+
+          grades = list(Grade.objects.values_list("percentage", flat=True))
+          assert len(grades) >= 12, f"only {len(grades)} grades were produced"
+          assert Evidence.objects.count() > 500, "suspiciously little evidence"
+          spread = max(grades) - min(grades)
+          assert spread > 10, f"scores span only {spread:.1f} points across the cohort"
+
+          cases = list(Evidence.objects.filter(key__startswith="tests.defined.case."))
+          assert cases, "no defined test case ran, so the sandbox graded nothing"
+          skipped = [c.key for c in cases if (c.value or {}).get("skipped")]
+          assert not skipped, (
+              f"{len(skipped)} case(s) never ran because their suite could not set "
+              f"itself up: {skipped[:3]}"
+          )
+          print(f"{len(grades)} grades, spread {spread:.1f} points, "
+                f"{Evidence.objects.count()} evidence rows, {len(cases)} test cases")
+          PY
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
+
+      - name: Lint
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Format check
+        working-directory: frontend
+        run: npx prettier --check "src/**/*.{ts,tsx,css}"
+
+      - name: Typecheck
+        working-directory: frontend
+        run: npx tsc --noEmit
+
+      - name: Unit tests
+        working-directory: frontend
+        run: npm test
+
+      - name: Build
+        working-directory: frontend
+        run: npm run build
+
+  sdk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+
+      - name: Install
+        working-directory: sdk/python
+        run: |
+          python -m pip install --upgrade pip build twine
+          pip install -e ".[cli]" pytest ruff
+
+      - name: Lint
+        working-directory: sdk/python
+        run: |
+          ruff check gradellm_client tests
+          ruff format --check gradellm_client tests
+
+      - name: Test
+        working-directory: sdk/python
+        run: pytest -q
+
+      - name: The wheel installs and imports on its own
+        working-directory: sdk/python
+        run: |
+          python -m build
+          twine check dist/*
+          python -m venv /tmp/sdk-check
+          /tmp/sdk-check/bin/pip install --quiet dist/*.whl
+          /tmp/sdk-check/bin/python -c "
+          import gradellm_client
+          from gradellm_client import GradeLLM, Grade, Report
+          print('gradellm-client', gradellm_client.__version__)
+          "
+
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: gradellm
+          POSTGRES_PASSWORD: gradellm
+          POSTGRES_DB: gradellm
+        options: >-
+          --health-cmd pg_isready --health-interval 10s
+          --health-timeout 5s --health-retries 5
+        ports: ["5432:5432"]
+      redis:
+        image: redis:7
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 10s
+          --health-timeout 5s --health-retries 5
+        ports: ["6379:6379"]
+    env:
+      DATABASE_URL: postgres://gradellm:gradellm@localhost:5432/gradellm
+      REDIS_URL: redis://localhost:6379/1
+      CELERY_BROKER_URL: redis://localhost:6379/0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11", cache: pip}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements/dev.txt gunicorn
+          npm --prefix frontend ci --no-audit --no-fund
+
+      - name: Build the sandbox used for browser submissions
+        run: docker build -f infra/docker/sandbox.Dockerfile -t gradellm/sandbox:ci .
+
+      - name: Seed and start the stack
+        working-directory: backend
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.dev
+          GRADELLM_DEFAULT_JUDGES: heuristic
+          GRADELLM_SANDBOX_PROVIDER: docker
+          GRADELLM_SANDBOX_IMAGE: gradellm/sandbox:ci
+        run: |
+          python manage.py migrate --no-input
+          GRADELLM_SANDBOX_PROVIDER=local python manage.py seed_demo --evaluate
+          GRADELLM_SANDBOX_PROVIDER=local python manage.py seed_cohort --size 8
+          python manage.py shell < ../infra/scripts/seed-e2e.py
+          gunicorn config.wsgi:application --bind 127.0.0.1:8000 --workers 2 --daemon
+          curl --fail --silent --show-error --retry 30 --retry-connrefused --retry-delay 1 \
+            http://127.0.0.1:8000/api/v1/health/
+
+          celery -A config.celery worker --loglevel=warning --concurrency=2 \
+            --queues=agent,default,evaluation,exports,grader,integrations,runner \
+            >/tmp/celery.log 2>&1 &
+          for _ in $(seq 1 30); do
+            python -m gradellm.core.healthcheck worker && break
+            sleep 2
+          done
+          python -m gradellm.core.healthcheck worker || { cat /tmp/celery.log; exit 1; }
+
+      - name: Build and start the console
+        working-directory: frontend
+        env:
+          API_UPSTREAM: http://127.0.0.1:8000
+        run: |
+          npm run build
+          cp -R .next/static .next/standalone/.next/
+          cp -R public .next/standalone/
+          HOSTNAME=127.0.0.1 PORT=3000 node .next/standalone/server.js > /tmp/console.log 2>&1 &
+          curl --fail --silent --show-error --retry 30 --retry-connrefused --retry-delay 1 \
+            http://127.0.0.1:3000/signin > /dev/null
+
+      - name: Run end-to-end tests
+        working-directory: frontend
+        run: |
+          npx playwright install --with-deps chromium
+          npx playwright test
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: frontend/playwright-report/
+          retention-days: 7
+
+  charts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.16.3
+
+      - name: Lint the chart
+        run: helm lint infra/helm/gradellm
+
+      - name: Install kubeconform
+        run: |
+          curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz \
+            | sudo tar xz -C /usr/local/bin kubeconform
+
+      - name: Render and validate every value set
+        run: |
+          set -euo pipefail
+          for values in infra/helm/gradellm/ci/*.yaml; do
+            echo "::group::$values"
+            helm template gradellm infra/helm/gradellm -f "$values" \
+              | kubeconform -strict -summary -kubernetes-version 1.30.0 -ignore-missing-schemas
+            echo "::endgroup::"
+          done
+
+      - name: Validate the kustomize manifests too
+        run: |
+          kubeconform -strict -summary -kubernetes-version 1.30.0 -ignore-missing-schemas infra/k8s/base/*.yaml
+
+      - name: Build Kustomize overlays
+        run: |
+          curl -sSL -o kustomize.tar.gz \
+            https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv5.5.0/kustomize_v5.5.0_linux_amd64.tar.gz
+          tar xzf kustomize.tar.gz
+          sudo install -m 0755 kustomize /usr/local/bin/kustomize
+          rm kustomize kustomize.tar.gz
+          kustomize build infra/k8s/base >/dev/null
+          kustomize build infra/k8s/overlays/production >/dev/null
+
+      - name: Setup OpenTofu
+        uses: opentofu/setup-opentofu@v1
+
+      - name: Validate OpenTofu
+        working-directory: infra/tofu
+        run: |
+          tofu fmt -check -recursive
+          tofu init -backend=false
+          tofu validate
+
+      - name: Lint Ansible playbooks
+        run: |
+          pip install ansible-lint ansible pyyaml
+          ansible-lint infra/ansible
+
+      - name: Lint Dockerfiles
+        run: |
+          curl -fsSL -o /tmp/hadolint \
+            https://github.com/hadolint/hadolint/releases/download/v2.12.0/hadolint-Linux-x86_64
+          chmod +x /tmp/hadolint
+          /tmp/hadolint --config .hadolint.yaml \
+            infra/docker/backend.Dockerfile \
+            infra/docker/frontend.Dockerfile \
+            infra/docker/sandbox.Dockerfile
+
+      - name: Check the alert rules parse
+        run: |
+          python -c "
+          import yaml
+          rules = yaml.safe_load(open('infra/observability/alerts.yaml'))
+          alerts = [r for g in rules['groups'] for r in g['rules']]
+          missing = [a['alert'] for a in alerts if 'runbook' not in a.get('annotations', {})]
+          assert not missing, f'alerts with no runbook link: {missing}'
+          print(f'{len(alerts)} alerts, all with runbooks')
+          "
+
+  schema:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11", cache: pip}
+
+      - name: Install
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements/base.txt
+
+      - name: Generate the OpenAPI document
+        working-directory: backend
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.dev
+          DJANGO_SECRET_KEY: only-for-generating-a-document-not-a-deployment-secret
+        run: python manage.py spectacular --validate --fail-on-warn --file openapi.yaml
+
+      - name: It is a valid OpenAPI document
+        working-directory: backend
+        run: |
+          pip install openapi-spec-validator
+          python - <<'PY'
+          from openapi_spec_validator import validate
+          from openapi_spec_validator.readers import read_from_filename
+
+          document, _ = read_from_filename("openapi.yaml")
+          validate(document)
+          print(f"{len(document['paths'])} paths, valid OpenAPI {document['openapi']}")
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openapi
+          path: backend/openapi.yaml
+
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate published diagrams and the console service map
+        run: |
+          python -m pip install "$(grep '^Pillow==' backend/requirements/base.txt)"
+          make check-diagrams
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Scan for credentials
+        run: ./infra/scripts/scan-secrets.sh
+
+      - name: Audit Python dependencies
+        run: |
+          python -m pip install --upgrade pip pip-audit
+          pip-audit -r backend/requirements/dev.txt --strict
+
+      - name: Audit JavaScript dependencies
+        working-directory: frontend
+        run: npm audit --audit-level=high
+
+      - name: Django's own deployment checklist
+        working-directory: backend
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.prod
+          DJANGO_SECRET_KEY: only-for-the-check-not-a-real-deployment-secret-0123456789
+          DJANGO_ALLOWED_HOSTS: gradellm.example.edu
+          DATABASE_URL: postgres://gradellm:gradellm@localhost:5432/gradellm
+          CELERY_BROKER_URL: redis://localhost:6379/0
+          REDIS_URL: redis://localhost:6379/1
+          CORS_ALLOWED_ORIGINS: https://gradellm.example.edu
+          AWS_STORAGE_BUCKET_NAME: gradellm-submissions
+        run: |
+          pip install -r requirements/base.txt
+          python manage.py check --deploy --fail-level WARNING
+
+  images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build the backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/docker/backend.Dockerfile
+          push: false
+          load: true
+          tags: gradellm/backend:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build the sandbox image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/docker/sandbox.Dockerfile
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build the console image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/docker/frontend.Dockerfile
+          push: false
+          load: true
+          tags: gradellm/frontend:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Check the images can run what they are told to run
+        run: |
+          docker run --rm --entrypoint gunicorn gradellm/backend:ci --version
+          docker run --rm --entrypoint sh gradellm/backend:ci -c \
+            'celery --version && docker --version'
+          docker run --rm --entrypoint sh gradellm/frontend:ci -c \
+            'test -f server.js && test -d .next/static && test "$HOSTNAME" = 0.0.0.0'
+
+      - name: Validate Compose services and overlays
+        run: ./infra/scripts/check-compose.sh
