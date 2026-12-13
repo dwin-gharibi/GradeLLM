@@ -1,0 +1,87 @@
+.workspace {
+  min-width: 0;
+  width: 100%;
+  max-width: 70rem;
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+
+.workspace :global(.scene-header) {
+  padding-block: 0;
+  gap: 0.5rem 1rem;
+  margin-block-end: 1rem;
+}
+
+.workspace :global(.scene-header .scene-objects) {
+  padding-block: 0;
+}
+
+.workspace section[id] {
+  scroll-margin-block-start: 6rem;
+}
+
+.selection {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem;
+}
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  width: 1px;
+  height: 1px;
+  background: rgb(var(--line));
+}
+.picker {
+  display: grid;
+  align-items: center;
+  min-width: 0;
+  gap: 0.5rem;
+}
+
+.evidence {
+  display: grid;
+  gap: 1.5rem;
+}
+
+@container (min-width: 42rem) {
+  .selection {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+  }
+  .divider {
+    flex-direction: column;
+  }
+  .divider span {
+    display: none;
+  }
+  .divider svg {
+    transform: none;
+    rotate: none;
+  }
+}
+@container ((min-width: 23rem) and (max-width: 41.999rem)) or (min-width: 52rem) {
+  .picker {
+    grid-template-columns: minmax(0, 1fr) fit-content(9rem);
+    gap: 0.75rem;
+  }
+  .picker > :last-child:not(:only-child) {
+    text-align: end;
+    justify-content: end;
+    max-width: 9rem;
+  }
+}
+@container (min-width: 54rem) {
+  .evidence {
+    grid-template-columns: minmax(0, 1fr) minmax(14rem, 27%);
+    gap: 2rem;
+  }
+}
