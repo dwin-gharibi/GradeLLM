@@ -349,16 +349,17 @@ export default function SystemDesignGuide() {
       <h2 id="kubernetes">Roll out on Kubernetes</h2>
       <p>
         The Helm Ingress sends <code>/</code> to Next.js and <code>/api</code>{" "}
-        to Django. Follow the green arrows from upload to release. The dashed
-        lines show where a plan can use a <Link href="#isolation">sandbox</Link>
-        , a <Link href="#litellm">LiteLLM proxy</Link> or staff review.
+        to Django. Follow the arrows from upload to release. Dashed lines show
+        where the worker can use a <Link href="#isolation">sandbox</Link> or
+        call a judge through the <Link href="#litellm">model gateway</Link>.
       </p>
       <GuideFigure
         kind="diagram"
-        src="/guides/grade-system.webp"
-        width={2068}
-        height={2537}
-        caption="GradeLLM on Kubernetes. Django and Celery share PostgreSQL and object storage. Redis dispatches the run to one worker, which gathers evidence before scoring and release."
+        src="/guides/grade-system-overview.svg"
+        fullSize="/guides/grade-system.webp"
+        width={1440}
+        height={800}
+        caption="Django and Celery share PostgreSQL and object storage. Redis queues each run for one worker. Open the detailed map to see worker queues, integrations, exports and monitoring."
       />
       <p>
         The four grading queues handle different workloads. The other three

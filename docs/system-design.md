@@ -7,11 +7,11 @@ run before students see it.
 
 ## Kubernetes service map
 
-[![Kubernetes Ingress routes web and API traffic. Django and Celery share PostgreSQL and private file storage. Redis queues each run. A worker can call a sandbox or use LiteLLM before scoring. Review controls release.](assets/diagrams/grade-system.png)](assets/diagrams/grade-system.svg)
+[![Kubernetes Ingress routes web and API traffic. Django and Celery share PostgreSQL and private file storage. Redis queues each run. A worker can call a sandbox or use LiteLLM before scoring. Review controls release.](../frontend/public/guides/grade-system-overview.svg)](assets/diagrams/grade-system.svg)
 
-[Full-size SVG](assets/diagrams/grade-system.svg) · [Web guide](http://localhost:3000/docs/system-design#kubernetes) · [Docker Compose topology](assets/diagrams/deployment.png) · [Design rationale](architecture.md)
+[Detailed service map](assets/diagrams/grade-system.svg) · [Print map (PNG)](assets/diagrams/grade-system.png) · [Web guide](https://gradellm.dwin.codes/docs/system-design#kubernetes) · [Docker Compose topology](assets/diagrams/deployment.png) · [Design rationale](architecture.md)
 
-Follow the green arrows down the center to trace one run. Gray arrows mark shared data. Dashed branches depend on the plan and release policy. Scoring and release are application steps. The [Helm chart](../infra/helm/gradellm/README.md) runs them in existing processes.
+Follow the green arrows from left to right to trace one run. Gray lines mark shared data. Dashed lines connect the worker to optional sandboxes and model providers. Scoring and release are application steps. The [Helm chart](../infra/helm/gradellm/README.md) runs them in existing processes.
 
 | Boundary | What to verify |
 | --- | --- |

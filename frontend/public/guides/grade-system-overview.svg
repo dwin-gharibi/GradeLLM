@@ -1,0 +1,271 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1440" height="800" viewBox="0 0 1440 800" role="img" aria-labelledby="title description">
+  <title id="title">GradeLLM system design on Kubernetes</title>
+  <desc id="description">Ingress routes the Next.js console and Django API. Django commits an attempt and queues a run through Redis. One Celery worker collects evidence and scores the rubric. Django and Celery share PostgreSQL and file storage. The worker can use isolated sandboxes and model providers, directly or through LiteLLM. Release policy and staff review control which grades learners see.</desc>
+  <style>
+    svg{--ink:#102e32;--rim:#28484c;--edge:#8aa9a6;--paper:#fcfffe;--side:#dceeea;--shade:#b3d4cb;--green:#047459;--bright:#54e6b0;--grid:#b0ccc7;--soft:#ebf9f5}
+    @media(prefers-color-scheme:dark){svg{--ink:#f0f8f6;--rim:#c3d8d5;--edge:#6f9391;--paper:#162329;--side:#213c3e;--shade:#2f5452;--green:#65ebc4;--bright:#42d6ac;--grid:#4c7777;--soft:#183733}}
+    text{font-family:Geist,Inter,"Helvetica Neue",Arial,sans-serif;fill:var(--ink);stroke:none}
+    .wire{fill:none;stroke:var(--rim);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+    .face{fill:var(--paper)}.side{fill:var(--side)}.shade{fill:var(--shade)}.green{fill:var(--bright)}
+    .pencil{stroke:var(--edge);stroke-width:1.25}.ink{stroke:var(--ink)}.signal{stroke:var(--green)}
+    .fine{fill:none;stroke:var(--grid);stroke-width:1.25}
+    @keyframes lift{0%,100%{transform:translateY(1px)}50%{transform:translateY(-6px)}}
+    @keyframes travel{to{stroke-dashoffset:-200}}
+    @keyframes type{0%,59%,100%{stroke-dashoffset:0}72%,77%{stroke-dashoffset:100}}
+    @keyframes light{0%,100%{opacity:.35}42%,65%{opacity:1}}
+    @keyframes blink{0%,39%,46%,100%{transform:scaleY(1)}43%{transform:scaleY(.12)}}
+    @keyframes score{0%,62%,100%{transform:scaleX(1)}78%{transform:scaleX(.15)}}
+    .float{animation:lift 4.4s ease-in-out infinite;animation-delay:var(--delay,0s)}
+    .flow{stroke-width:4.5;stroke-dasharray:9 91;animation:travel 5s linear infinite}
+    .type{stroke-dasharray:100;animation:type 5.8s ease-in-out infinite;animation-delay:var(--delay,0s)}
+    .eyes{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite;animation-delay:var(--delay,0s)}
+    .led{animation:light 2.6s ease-in-out infinite;animation-delay:var(--delay,0s)}
+    .meter{transform-box:fill-box;transform-origin:left;animation:score 5.8s ease-in-out infinite}
+    @media(prefers-reduced-motion:reduce){.float,.flow,.eyes,.type,.meter,.led{animation:none}}
+    .heading{font-size:36px;font-weight:700;letter-spacing:-1.5px}
+    .title{font-size:28px;font-weight:650;letter-spacing:-.7px}
+    .sub{font-size:22px;fill:var(--rim);letter-spacing:-.3px}
+    .legend text{font-size:20px;fill:var(--rim)}
+    .track{stroke:var(--green);stroke-width:3}
+    .storage{stroke:var(--edge);stroke-width:2.5}
+    .branch{stroke:var(--green);stroke-width:2.5;stroke-dasharray:7 8}
+    .spark{stroke:var(--bright);stroke-width:5;stroke-dasharray:12 188;animation:travel 3s linear infinite}
+    @media(prefers-reduced-motion:reduce){.spark{display:none}}
+  </style>
+  <defs>
+    <g id="mark">
+      <path fill="#0f977f" d="M3 23 49 3l1 23 12-5-14 38L19 47 3 59Z"/>
+      <path fill="#91f4c7" d="M3 23 49 3v23Z"/>
+      <path fill="#3bd39e" d="m3 23 46 3-30 21Z"/>
+      <path fill="#60e3b2" d="m19 47 30-21-1 33Z"/>
+      <path fill="#1bba8e" d="m3 23 16 24L3 59Z"/>
+      <path fill="#09816b" d="m19 47 10-11-26-13Z"/>
+    </g>
+    <g id="dock">
+      <path class="shade" d="M-102 0 0 59 102 0v12L0 71l-102-59Z"/>
+      <path class="side" d="M0 59 102 0v12L0 71Z"/>
+      <path class="face" d="m-102 0 102-59L102 0 0 59Z"/>
+      <path class="fine" d="m-89 0 89-51L89 0 0 51Z"/>
+      <path class="signal led" stroke-width="3.5" d="m-85 16 13 7.5"/>
+      <path class="ink" d="m-60 30 5 3m4 2 5 3M70 25l14-8"/>
+    </g>
+    <g id="page">
+      <rect x="0" y="0" width="119" height="110" rx="7" class="face"/>
+      <path class="pencil" d="M0 20H119"/>
+      <circle cx="12" cy="10" r="2.6" fill="var(--green)" stroke="none"/>
+      <circle cx="22" cy="10" r="2.6" fill="var(--edge)" stroke="none"/>
+      <circle cx="32" cy="10" r="2.6" fill="var(--edge)" stroke="none"/>
+    </g>
+    <g id="bot">
+      <path class="shade" d="m-35-7 35 20 35-20v8L0 21-35 1Z"/>
+      <path class="face" d="M-35-7 0-27 35-7 0 13Z"/>
+      <path class="side" d="m-23-23 23 13 23-13v15L0 5-23-8Z"/>
+      <g class="float">
+        <path class="face" d="M-35-60 0-80 35-60 0-40Z"/>
+        <path class="shade" d="M-35-60 0-40v36l-35-20Z"/>
+        <path class="side" d="M0-40 35-60v36L0-4Z"/>
+        <path d="M0-60V-74"/>
+        <circle r="4.6" cy="-76" class="green led"/>
+        <path class="pencil" d="M-28-45l12 7m-12-1 12 7"/>
+        <g transform="matrix(.866,-.5,0,1,4,-36)">
+          <rect width="31" height="23" rx="5" stroke="none" fill="#0e3536"/>
+          <path class="eyes" d="M10 9v6m11-6v6" stroke="#72f0c6" stroke-width="3.6"/>
+        </g>
+      </g>
+    </g>
+    <pattern id="grid" width="90" height="52" patternUnits="userSpaceOnUse">
+      <path d="M0 0 90 52M0 52 90 0" fill="none" stroke="var(--grid)" stroke-width=".8"/>
+    </pattern>
+    <linearGradient id="wash" x2="0" y2="1">
+      <stop stop-color="white" stop-opacity="0"/><stop offset=".22" stop-color="white"/><stop offset=".76" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="floor"><rect y="205" width="1440" height="480" fill="url(#wash)"/></mask>
+    <g id="server">
+      <path class="shade" d="M-76 0 0 44v18L-76 18Z"/>
+      <path class="side" d="M0 44 76 0v18L0 62Z"/>
+      <path class="face" d="M-76 0 0-44 76 0 0 44Z"/>
+      <path d="M-63 17l29 17M-25 39l9 5" stroke-width="3"/>
+      <g transform="matrix(.866 -.5 0 1 60 18)"><circle class="green led" r="4"/><circle cx="-14" r="3" fill="var(--rim)"/></g>
+    </g>
+    <g id="queue">
+      <path class="shade" d="M-80 0 0 46v11L-80 11Z"/>
+      <path class="side" d="M0 46 80 0v11L0 57Z"/>
+      <path class="face" d="M-80 0 0-46 80 0 0 46Z"/>
+      <path class="signal" stroke-width="3" d="M-67 13l25 14.5"/>
+    </g>
+    <g id="disk">
+      <path class="side" d="M-57 0v25a57 32.9 0 0 0 114 0V0Z"/>
+      <path class="shade" stroke="none" d="M-56 0v25q2 29 51 32V0Z"/>
+      <ellipse rx="57" ry="33" class="face"/>
+      <path class="signal led" d="M24 43l13-4" stroke-width="4"/>
+    </g>
+    <g id="arrow"><path class="track" d="m-6-7 8 7-8 7"/></g>
+    <g id="joint"><circle class="face" stroke="var(--edge)" stroke-width="2.5" r="5"/></g>
+    <g id="spoke">
+      <path d="M0-6V-23M-3-23H3"/>
+    </g>
+  </defs>
+  <rect width="1440" height="800" fill="var(--paper)"/>
+  <rect width="1440" height="780" fill="url(#grid)" mask="url(#floor)" opacity=".39"/>
+  <use xlink:href="#mark" transform="translate(44 28) scale(.82)"/>
+  <text x="108" y="67" class="heading" textLength="171" lengthAdjust="spacingAndGlyphs">GradeLLM</text>
+  <path d="M305 36v36M48 103H1392" class="fine"/>
+  <text x="334" y="67" class="heading" style="font-weight:500">System design</text>
+  <g transform="translate(1196 53)" class="wire signal" stroke-width="3">
+    <path class="side" d="M0-25 20-16 25 6 11 23H-11L-25 6-20-16Z"/>
+    <circle r="15"/><circle class="face" r="6"/>
+    <use xlink:href="#spoke" transform="rotate(0.00)"/>
+    <use xlink:href="#spoke" transform="rotate(51.43)"/>
+    <use xlink:href="#spoke" transform="rotate(102.86)"/>
+    <use xlink:href="#spoke" transform="rotate(154.29)"/>
+    <use xlink:href="#spoke" transform="rotate(205.71)"/>
+    <use xlink:href="#spoke" transform="rotate(257.14)"/>
+    <use xlink:href="#spoke" transform="rotate(308.57)"/>
+  </g>
+  <text x="1392" y="63" class="title" text-anchor="end" textLength="155" lengthAdjust="spacingAndGlyphs">Kubernetes</text>
+  <g text-anchor="middle">
+    <text x="150" y="154" class="title">Ingress</text><text x="150" y="185" class="sub">Next.js · REST API</text>
+    <text x="435" y="154" class="title">Django API</text><text x="435" y="185" class="sub">Save the attempt</text>
+    <text x="720" y="154" class="title">Redis</text><text x="720" y="185" class="sub">Queue · cache</text>
+    <text x="1005" y="154" class="title">Celery worker</text><text x="1005" y="185" class="sub">Run the grading plan</text>
+    <text x="1290" y="154" class="title">Grade release</text><text x="1290" y="185" class="sub">Apply review policy</text>
+  </g>
+  <g class="wire">
+    <path class="track" d="M150 317H1290"/>
+    <path class="spark" d="M150 317H1290" pathLength="800"/>
+    <use xlink:href="#arrow" x="302" y="317"/><use xlink:href="#arrow" x="587" y="317"/>
+    <use xlink:href="#arrow" x="872" y="317"/><use xlink:href="#arrow" x="1157" y="317"/>
+    <path class="storage" d="M435 358V432M205 557V460Q205 432 233 432H816Q864 432 900 403L997 325M545 432V557"/>
+    <use xlink:href="#joint" x="435" y="432"/><use xlink:href="#joint" x="545" y="432"/>
+    <path class="branch" d="M1005 370V430M899 554V460Q899 430 929 430H1205Q1235 430 1235 460V554"/>
+    <circle class="face signal" cx="1005" cy="430" r="5"/>
+    <g transform="translate(150 340) scale(.88)">
+      <use xlink:href="#dock"/>
+      <g class="float" style="--delay:-2s">
+        <use xlink:href="#page" transform="matrix(.866 -.5 0 1 -65 -85)"/>
+        <g transform="matrix(.866 -.5 0 1 -40 -72)">
+          <use xlink:href="#page"/>
+          <path d="m39 37-15 13 15 13m41-26 15 13-15 13" stroke-width="4"/>
+          <path d="M66 32 53 68" stroke-width="4.2" class="signal"/>
+          <path class="signal type" d="M17 82h84M17 93h58" pathLength="100" stroke-width="3.5"/>
+        </g>
+      </g>
+    </g>
+    <g transform="translate(435 340) scale(.9)">
+      <use xlink:href="#dock"/>
+      <use xlink:href="#server" y="-20"/>
+      <use xlink:href="#server" y="-48"/>
+      <g class="float">
+        <use xlink:href="#server" y="-76"/>
+        <g transform="matrix(.866 .5 -.866 .5 0 -76)">
+          <rect x="-26" y="-26" width="52" height="52" rx="5" class="side"/>
+          <rect x="-14" y="-14" width="28" height="28" class="green"/>
+          <path d="M-17-26v-9M0-26v-9M17-26v-9M-17 26v9M0 26v9M17 26v9M26-17h9M26 0h9M26 17h9M-26-17h-9M-26 0h-9M-26 17h-9"/>
+        </g>
+      </g>
+    </g>
+    <g transform="translate(720 340) scale(.9)">
+      <use xlink:href="#dock"/>
+      <use xlink:href="#queue" y="-15"/>
+      <g class="float" style="--delay:-1.6s"><use xlink:href="#queue" y="-45"/></g>
+      <g class="float" style="--delay:-1s">
+        <use xlink:href="#queue" y="-73"/>
+        <g transform="matrix(.866 .5 -.866 .5 0 -73)">
+          <path class="green" d="M-19-25l5 9 11 2-8 7 2 11-10-5-10 5 2-11-8-7 11-2Z"/>
+          <circle cx="17" cy="-13" r="11" class="side"/>
+          <path class="side" d="M-27 15 2 8 31 15 2 24Z"/>
+        </g>
+      </g>
+    </g>
+    <g transform="translate(1005 340) scale(.91)">
+      <use xlink:href="#dock"/>
+      <use xlink:href="#bot" transform="translate(0 -31) scale(1.09)" style="--delay:-2.4s"/>
+      <use xlink:href="#bot" transform="translate(-43 3) scale(1.08)" style="--delay:-.7s"/>
+      <use xlink:href="#bot" transform="translate(43 3) scale(1.08)" style="--delay:-3s"/>
+    </g>
+    <g transform="translate(1290 340) scale(.9)">
+      <use xlink:href="#dock"/>
+      <g class="float" style="--delay:-3s">
+        <g transform="matrix(.866 -.5 0 1 -59 -79)">
+          <rect x="-7" y="-7" rx="7" width="130" height="123" class="shade"/>
+          <rect rx="7" width="130" height="123" class="face"/>
+          <text x="13" y="49" font-size="33" font-weight="700" letter-spacing="-2">83.1%</text>
+          <path class="pencil" d="M17 90h58m-58 12h44"/>
+          <path d="M18 67h94" stroke="var(--side)" stroke-width="8"/>
+          <path class="signal meter" d="M18 67h78" stroke-width="8"/>
+          <circle class="green" cx="118" cy="104" r="25"/>
+          <path d="m107 104 7 8 15-18" class="type" stroke="#103934" stroke-width="4.5" pathLength="100"/>
+        </g>
+      </g>
+    </g>
+    <g transform="translate(205 575) scale(.89)">
+      <use xlink:href="#dock"/>
+      <use xlink:href="#disk" y="-26"/>
+      <use xlink:href="#disk" y="-57"/>
+      <g class="float" style="--delay:-2s">
+        <use xlink:href="#disk" y="-88"/>
+        <ellipse cy="-88" rx="43" ry="24.8" class="fine"/>
+        <ellipse cy="-88" rx="16" ry="9.24" class="green"/>
+      </g>
+    </g>
+    <g transform="translate(545 575) scale(.89)">
+      <use xlink:href="#dock"/>
+      <path class="face" d="M-61-80-48 0a48 27.7 0 0 0 96 0l13-80Z"/>
+      <path class="side" stroke="none" d="M0-60V27Q44 25 47 0L60-78Z"/>
+      <path class="shade" d="M-62-88v14a62 36 0 0 0 124 0v-14Z"/>
+      <ellipse cy="-88" rx="62" ry="36" class="face"/>
+      <ellipse cy="-88" rx="51" ry="29" class="side"/>
+      <path class="signal" stroke-width="4" d="M-19-19 0-8 19-19M0-8V8"/>
+      <g transform="translate(0 -81)" class="float">
+        <path class="shade" d="M-33-25 0-6 33-25V0L0 19-33 0Z"/>
+        <path class="green" d="M0-6 33-25V0L0 19Z"/>
+        <path class="face" d="M-33-25 0-44 33-25 0-6Z"/>
+        <path class="pencil" d="M-17-34 16-15V-5"/>
+      </g>
+    </g>
+    <g transform="translate(899 575) scale(.89)">
+      <use xlink:href="#dock"/>
+      <path class="face" d="M-66-71 0-33 66-71V0L0 38-66 0Z"/>
+      <path class="shade" d="M0-33 66-71V0L0 38Z"/>
+      <path class="side" d="M-66-71 0-109 66-71 0-33Z"/>
+      <path stroke-width="4" d="M-51-40-38-23-51-20"/>
+      <path class="signal led" stroke-width="4" d="M-31-8-16 1"/>
+      <path d="M14 14 52-8M14 3 52-19" class="pencil"/>
+      <g class="float" style="--delay:-2.4s">
+        <path class="side" d="M-69-83 0-43 69-83v8L0-35-69-75Z"/>
+        <path class="face" d="M-69-83 0-123 69-83 0-43Z"/>
+        <g transform="matrix(.866 .5 -.866 .5 0 -83)" stroke-width="4">
+          <path class="signal" d="M-15-10-27 0-15 10M15-10 27 0 15 10M5-15-5 15"/>
+        </g>
+      </g>
+    </g>
+    <g transform="translate(1235 575) scale(.89)">
+      <use xlink:href="#dock"/>
+      <use xlink:href="#queue" y="-13"/>
+      <path class="fine" d="M-55-13 0-45 55-13 0 19Z"/>
+      <g class="float" style="--delay:-1.3s">
+        <path class="shade" d="M-62-63 0-27 62-63 0-3Z"/>
+        <path class="green" d="M-62-63 0-27 0-3Z"/>
+        <path class="side" d="M-62-63 0-124 62-63 0-27Z"/>
+        <path class="face" d="M-62-63 0-124 0-27Z"/>
+        <path class="signal" stroke-width="3" d="m-39-59 19-18v27Z"/>
+        <path d="M15-88 42-61 15-46Z" class="green"/>
+      </g>
+    </g>
+  </g>
+  <g text-anchor="middle">
+    <text class="title" x="205" y="678">PostgreSQL</text><text class="sub" x="205" y="710">Grades · evidence</text>
+    <text class="title" x="545" y="678">MinIO or S3</text><text class="sub" x="545" y="710">Files · exports</text>
+    <text class="title" x="899" y="678">Sandboxes</text><text class="sub" x="899" y="710">Docker · K8s · OpenSandbox</text>
+    <text class="title" x="1235" y="678">Model gateway</text><text class="sub" x="1235" y="710">Direct · LiteLLM</text>
+  </g>
+  <path d="M48 736H1392" class="fine"/>
+  <g class="wire" transform="translate(0 6)">
+    <path class="track" d="M410 760h46"/><use xlink:href="#arrow" x="456" y="760"/>
+    <path class="storage" d="M607 760h46"/><use xlink:href="#joint" x="630" y="760"/>
+    <path class="branch" d="M855 760h46"/>
+  </g>
+  <g class="legend" transform="translate(0 6)">
+    <text x="469" y="767">Grading</text><text x="666" y="767">Shared data</text><text x="914" y="767">Optional checks</text>
+  </g>
+</svg>

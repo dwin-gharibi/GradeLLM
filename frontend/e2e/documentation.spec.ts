@@ -217,6 +217,10 @@ test("system design follows an attempt through six services", async ({
   const map = page.getByRole("link", { name: /Open full-size diagram/ });
   await expect(map).toHaveAttribute("href", "/guides/grade-system.webp");
   const chart = map.getByRole("img");
+  await expect(chart).toHaveAttribute(
+    "src",
+    "/guides/grade-system-overview.svg",
+  );
   await chart.scrollIntoViewIfNeeded();
   await expect
     .poll(() => chart.evaluate((img: HTMLImageElement) => img.naturalWidth))

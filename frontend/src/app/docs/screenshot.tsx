@@ -28,12 +28,14 @@ export function Screenshot({ name }: { name: keyof typeof pictures }) {
 
 export function GuideFigure({
   src,
+  fullSize = src,
   width,
   height,
   caption,
   kind,
 }: {
   src: string;
+  fullSize?: string;
   width: number;
   height: number;
   caption: string;
@@ -43,7 +45,7 @@ export function GuideFigure({
     <figure className="my-6">
       <a
         className="block overflow-hidden rounded-lg border border-line"
-        href={src}
+        href={fullSize}
         target="_blank"
         rel="noopener noreferrer"
         aria-label={`Open full-size ${kind} in a new tab. ${caption}`}
