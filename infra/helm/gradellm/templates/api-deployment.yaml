@@ -1,0 +1,128 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "gradellm.fullname" . }}-api
+  labels: {{- include "gradellm.labels" . | nindent 4 }}
+    app.kubernetes.io/component: api
+spec:
+  minReadySeconds: 5
+  {{- if not .Values.api.autoscaling.enabled }}
+  replicas: {{ .Values.api.replicaCount }}
+  {{- end }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 25%
+  selector:
+    matchLabels: {{- include "gradellm.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: api
+  template:
+    metadata:
+      labels: {{- include "gradellm.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: api
+      annotations:
+        checksum/config: {{ include "gradellm.env" . | sha256sum }}
+        {{- if .Values.observability.metrics.enabled }}
+        prometheus.io/scrape: "true"
+        prometheus.io/port: {{ .Values.observability.metrics.port | quote }}
+        prometheus.io/path: "/api/v1/metrics"
+        {{- end }}
+    spec:
+      automountServiceAccountToken: false
+      serviceAccountName: {{ include "gradellm.serviceAccountName" . }}
+      securityContext: {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      {{- with .Values.image.pullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      terminationGracePeriodSeconds: {{ add .Values.api.timeoutSeconds 30 }}
+      {{- include "gradellm.podSpread" (merge (dict "component" "api") .) | nindent 6 }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: api
+          image: {{ include "gradellm.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext: {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          args:
+            - gunicorn
+            - config.wsgi:application
+            - --bind=0.0.0.0:8000
+            {{- if .Values.observability.metrics.enabled }}
+            - --bind=0.0.0.0:{{ .Values.observability.metrics.port }}
+            {{- end }}
+            - --workers={{ .Values.api.workers }}
+            - --threads={{ .Values.api.threads }}
+            - --worker-class=gthread
+            - --timeout={{ .Values.api.timeoutSeconds }}
+            - --graceful-timeout={{ .Values.api.timeoutSeconds }}
+            - --worker-tmp-dir=/dev/shm
+            - --max-requests=2000
+            - --max-requests-jitter=400
+            - --access-logfile=-
+            - "--access-logformat=%(m)s %({gradellm.route}e)s %(s)s %(D)sus"
+          ports:
+            - {name: http, containerPort: 8000}
+            {{- if .Values.observability.metrics.enabled }}
+            - {name: metrics, containerPort: {{ .Values.observability.metrics.port }}}
+            {{- end }}
+          env: {{- include "gradellm.env" . | nindent 12 }}
+            {{- if not (hasKey .Values.config.extraEnv "GRADELLM_CONSOLE_URL") }}
+            - name: GRADELLM_CONSOLE_URL
+              value: {{ printf "https://%s" .Values.ingress.host | quote }}
+            {{- end }}
+            {{- if .Values.mail.host }}
+            {{- if and .Values.networkPolicy.enabled (not .Values.mail.egressCIDRs) }}
+            {{- fail "Set mail.egressCIDRs to the SMTP relay addresses when network policy is enabled" }}
+            {{- end }}
+            {{- range $key := list "DJANGO_EMAIL_HOST" "DJANGO_EMAIL_PORT" "DJANGO_EMAIL_USE_TLS" "DJANGO_DEFAULT_FROM_EMAIL" }}
+            {{- if hasKey $.Values.config.extraEnv $key }}
+            {{- fail (printf "Remove %s from config.extraEnv when configuring mail.host" $key) }}
+            {{- end }}
+            {{- end }}
+            - name: DJANGO_EMAIL_HOST
+              value: {{ .Values.mail.host | quote }}
+            - name: DJANGO_EMAIL_PORT
+              value: {{ .Values.mail.port | quote }}
+            - name: DJANGO_EMAIL_USE_TLS
+              value: "true"
+            - name: DJANGO_DEFAULT_FROM_EMAIL
+              value: {{ required "Set mail.fromAddress to a verified sender" .Values.mail.fromAddress | quote }}
+            {{- range $key := list "DJANGO_EMAIL_HOST_USER" "DJANGO_EMAIL_HOST_PASSWORD" }}
+            - name: {{ $key }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ required "Set mail.existingSecret to the name of the SMTP Secret" $.Values.mail.existingSecret | quote }}
+                  key: {{ $key }}
+            {{- end }}
+            {{- else if and (not (hasKey .Values.config.extraEnv "GRADELLM_ALLOW_PASSWORD_RESET")) (not (hasKey .Values.config.extraEnv "DJANGO_EMAIL_HOST")) (not (hasKey .Values.config.extraEnv "DJANGO_EMAIL_BACKEND")) }}
+            - name: GRADELLM_ALLOW_PASSWORD_RESET
+              value: "false"
+            {{- end }}
+          startupProbe:
+            httpGet: {path: /api/v1/health/live/, port: http}
+            failureThreshold: 30
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /api/v1/health/live/, port: http}
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet: {path: /api/v1/health/ready/, port: http}
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              exec: {command: ["sleep", "5"]}
+          resources: {{- toYaml .Values.api.resources | nindent 12 }}
+          volumeMounts: {{- include "gradellm.scratchMounts" . | nindent 12 }}
+      volumes: {{- include "gradellm.scratchVolumes" . | nindent 8 }}
