@@ -1,0 +1,409 @@
+.board {
+  isolation: isolate;
+  container-type: inline-size;
+}
+.board .target {
+  display: flex;
+  align-items: center;
+  padding: 5px 0;
+  gap: 8px;
+  background: rgb(var(--surface));
+  color: rgb(var(--ink));
+  white-space: nowrap;
+  font-size: clamp(12px, 2.3cqw, 16px);
+  font-weight: 520;
+  line-height: 1.2;
+}
+.target svg {
+  height: clamp(18px, 3.6cqw, 25px);
+  width: clamp(18px, 3.6cqw, 25px);
+  padding: 3px;
+  border: 1px solid var(--iso-line);
+  border-radius: 50%;
+}
+.board button:is(:hover, :focus-visible, [aria-expanded="true"]) .target svg {
+  color: rgb(var(--surface));
+  background: var(--iso-strong);
+  border-color: var(--iso-strong);
+}
+.board button:focus-visible {
+  outline-offset: -3px;
+}
+@container (max-width:430px) {
+  .board .target {
+    gap: 4px;
+    padding: 3px 0;
+  }
+
+  .board > svg > g:last-child {
+    visibility: hidden;
+  }
+}
+
+.preview {
+  isolation: isolate;
+  background-color: rgb(var(--surface-sunken));
+}
+.preview::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(
+    circle,
+    rgb(var(--ink-muted) / 0.23) 0.75px,
+    transparent 0.95px
+  );
+  background-size: 14px 14px;
+  mask-image: radial-gradient(ellipse at center, #000 20%, transparent 76%);
+}
+.sketch {
+  overflow: visible;
+}
+.caption:global(.scene-tip) {
+  max-width: min(170px, 155%);
+  width: max-content;
+  text-align: center;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.sketch .station {
+  transform-origin: 0 0;
+}
+.core,
+.layer,
+.leaf,
+.station {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.route {
+  opacity: 0.85;
+}
+.circuit {
+  opacity: 0;
+}
+:global(.scene-launcher:is(:hover, :focus-visible)) .circuit,
+.preview .circuit {
+  opacity: 1;
+}
+
+@keyframes raiseLid {
+  0%,
+  20%,
+  100% {
+    translate: 0 0;
+  }
+  58% {
+    translate: 0 -8px;
+  }
+}
+@keyframes compareWeights {
+  0%,
+  100% {
+    rotate: -2deg;
+  }
+  50% {
+    rotate: 4deg;
+  }
+}
+@keyframes gauge {
+  0%,
+  100% {
+    rotate: -68deg;
+  }
+  55%,
+  65% {
+    rotate: 7deg;
+  }
+}
+@keyframes indicator {
+  0%,
+  100% {
+    opacity: 0.38;
+  }
+  45%,
+  70% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :global(:root:not([data-motion="reduce"])) .lid {
+    animation: raiseLid 4.5s ease-in-out infinite;
+  }
+  :global(:root:not([data-motion="reduce"])) .balance {
+    transform-box: fill-box;
+    transform-origin: 50% 25%;
+    animation: compareWeights 5.8s ease-in-out infinite;
+  }
+  :global(:root:not([data-motion="reduce"])) .needle {
+    transform-box: fill-box;
+    transform-origin: left bottom;
+    animation: gauge 5.7s ease-in-out infinite;
+  }
+  :global(:root:not([data-motion="reduce"])) .signal {
+    animation: indicator 3.4s ease-in-out infinite;
+  }
+}
+
+@keyframes pulseRoute {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+@keyframes process {
+  0%,
+  48%,
+  100% {
+    translate: 0 0;
+  }
+  74% {
+    translate: 0 -13px;
+  }
+}
+@keyframes separate {
+  0%,
+  10%,
+  100% {
+    translate: 0 0;
+  }
+  55% {
+    translate: calc(-4px * var(--layer)) calc(-2px * var(--layer));
+  }
+}
+@keyframes checkPages {
+  0%,
+  24%,
+  100% {
+    translate: 0 0;
+  }
+  62% {
+    translate: 0 calc(-12px * var(--layer));
+  }
+}
+@keyframes scoreInk {
+  0%,
+  70%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+  80% {
+    stroke-dashoffset: -1;
+  }
+  80.01% {
+    stroke-dashoffset: 1;
+  }
+  94% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes blink {
+  0%,
+  55% {
+    opacity: 1;
+  }
+  56%,
+  100% {
+    opacity: 0.08;
+  }
+}
+@keyframes drift {
+  0%,
+  100% {
+    translate: 0 2px;
+  }
+  50% {
+    translate: 0 -6px;
+  }
+}
+@keyframes changePage {
+  0% {
+    opacity: 0.1;
+    scale: 0.78;
+    translate: 0 14px;
+  }
+  68% {
+    opacity: 1;
+    scale: 1.035;
+    translate: 0 -3px;
+  }
+  100% {
+    opacity: 1;
+    scale: 1;
+    translate: 0 0;
+  }
+}
+@keyframes press {
+  0% {
+    scale: 1;
+  }
+  28% {
+    scale: 0.94;
+  }
+  70% {
+    scale: 1.08;
+  }
+  100% {
+    scale: 1.04;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :global(:root:not([data-motion="reduce"])) .core {
+    animation: process 3.6s ease-in-out var(--offset) infinite;
+  }
+  :global(:root:not([data-motion="reduce"])) .leaf {
+    animation: separate 5s ease-in-out -1.7s infinite;
+  }
+  :global(:root:not([data-motion="reduce"])) .layer {
+    animation: checkPages 4.4s ease-in-out -0.9s infinite;
+  }
+  :global(:root:not([data-motion="reduce"])) .draw {
+    stroke-dasharray: 1;
+    animation: scoreInk 5.4s ease-in-out var(--offset, -3s) infinite;
+  }
+  :global(:root:not([data-motion="reduce"])) .caret {
+    animation: blink 1.3s steps(1) infinite;
+  }
+  :global(:root:not([data-motion="reduce"])) .preview .circuit,
+  :global(
+      :root:not([data-motion="reduce"])
+        .scene-launcher:is(:hover, :focus-visible)
+    )
+    .circuit {
+    animation: pulseRoute 2.8s linear infinite;
+    transition: opacity 180ms;
+  }
+  :global(:root:not([data-motion="reduce"])) .route {
+    animation: pulseRoute 4.2s linear infinite;
+  }
+  :global(:root:not([data-motion="reduce"])) .station {
+    animation: drift 4.4s ease-in-out var(--phase, -0.6s) infinite;
+  }
+  :global(.piece-0) .sketch {
+    --phase: -2s;
+  }
+  :global(.piece-2) .sketch {
+    --phase: -3.3s;
+  }
+  :global(:root:not([data-motion="reduce"])) .sheet {
+    animation: changePage 0.42s ease-out;
+  }
+  :global(:root:not([data-motion="reduce"])) .target svg {
+    transition:
+      transform 0.32s ease-out,
+      background-color 0.2s;
+  }
+  .board button:is(:hover, :focus-visible) .target svg {
+    transform: rotate(90deg);
+  }
+  .board [data-part],
+  .sketch {
+    transform-origin: center;
+    transform-box: fill-box;
+    transition:
+      scale 0.32s cubic-bezier(0.23, 0.8, 0.26, 1.18),
+      translate 0.32s ease,
+      color 0.22s;
+  }
+  .board:has([data-target="judge"]:is(:hover, :focus-visible))
+    [data-part="judge"],
+  .board:has([data-target="score"]:is(:hover, :focus-visible))
+    [data-part="score"],
+  .board:has([data-target="input"]:is(:hover, :focus-visible))
+    [data-part="input"],
+  .board:has([data-target="checklist"]:is(:hover, :focus-visible))
+    [data-part="checklist"],
+  :global(.scene-launcher:is(:hover, :focus-visible)) .sketch {
+    --iso-line: var(--iso-strong);
+    --iso-detail: color-mix(in srgb, var(--iso-line) 40%, rgb(var(--surface)));
+    scale: 1.055;
+    translate: 0 -3px;
+  }
+  .board:has([data-target="judge"][aria-expanded="true"]) [data-part="judge"],
+  .board:has([data-target="score"][aria-expanded="true"]) [data-part="score"],
+  .board:has([data-target="input"][aria-expanded="true"]) [data-part="input"],
+  .board:has([data-target="checklist"][aria-expanded="true"])
+    [data-part="checklist"],
+  :global(.scene-launcher:is([aria-expanded="true"], [aria-current="page"]))
+    .sketch {
+    animation: press 0.38s ease-out both;
+  }
+  :global(.scene-launcher:active) .sketch {
+    scale: 0.96;
+  }
+}
+:global(:root[data-motion="reduce"]) .sketch,
+:global(:root[data-motion="reduce"]) .board [data-part],
+:global(:root[data-motion="reduce"]) .target svg {
+  scale: none !important;
+  translate: none !important;
+  transform-origin: initial;
+}
+
+.board [data-piece-id],
+.station [data-piece-id] {
+  cursor: pointer;
+  pointer-events: visiblePainted;
+}
+.sketch {
+  --iso-line: color-mix(in srgb, var(--iso-strong) 62%, var(--iso-detail));
+}
+.board [data-inspecting],
+.station [data-inspecting] {
+  --iso-line: var(--iso-accent);
+  --iso-strong: var(--iso-accent);
+  --iso-top: color-mix(in srgb, var(--iso-accent) 22%, rgb(var(--surface)));
+  --iso-face: color-mix(in srgb, var(--iso-accent) 12%, rgb(var(--surface)));
+  stroke: var(--iso-accent);
+}
+.board [data-inspecting] [stroke="var(--iso-line)"],
+.station [data-inspecting] [stroke="var(--iso-line)"] {
+  stroke: var(--iso-accent);
+}
+@keyframes movePart {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -3.6px;
+  }
+}
+@keyframes partLift {
+  0% {
+    translate: 0 0;
+  }
+  55% {
+    translate: 0 -10px;
+  }
+  100% {
+    translate: 0 -7px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :global(:root:not([data-motion="reduce"])) .station [data-piece-id] {
+    animation: movePart 3.7s ease-in-out var(--part-offset, 0s) infinite;
+  }
+  .station [data-piece-id]:nth-child(2n) {
+    --part-offset: -1.7s;
+  }
+  .station [data-piece-id]:nth-child(3n) {
+    --part-offset: -0.95s;
+  }
+  .station [data-piece-id]:nth-child(4n) {
+    --part-offset: -2.4s;
+  }
+  :global(:root:not([data-motion="reduce"]))
+    .station
+    [data-piece-id][data-inspecting],
+  :global(:root:not([data-motion="reduce"])) .board [data-inspecting] {
+    animation: partLift 300ms ease-out both;
+  }
+  :global(:root:not([data-motion="reduce"])) .station .rack [data-piece-id] {
+    animation: none;
+  }
+  :global(:root:not([data-motion="reduce"])) [data-inspecting] .core,
+  :global(:root:not([data-motion="reduce"])) [data-inspecting] .layer,
+  :global(:root:not([data-motion="reduce"])) [data-inspecting] .leaf {
+    animation-play-state: paused;
+  }
+}
