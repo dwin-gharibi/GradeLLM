@@ -399,9 +399,16 @@ export function Nav({
   }, []);
   useEffect(() => {
     if (!view.ready) return;
-    document
-      .querySelector('#workspace-sections [aria-current="page"]')
-      ?.scrollIntoView?.({ block: "nearest" });
+    const menu = document.querySelector("#workspace-sections nav");
+    const link = menu?.querySelector<HTMLElement>(
+      'ul:not([hidden]) [aria-current="page"]',
+    );
+    if (!menu || !link || !menu.clientHeight) return;
+    const bounds = menu.getBoundingClientRect();
+    const item = link.getBoundingClientRect();
+    if (item.top < bounds.top) menu.scrollTop += item.top - bounds.top;
+    else if (item.bottom > bounds.bottom)
+      menu.scrollTop += item.bottom - bounds.bottom;
   }, [pathname, view.ready, folded, pins, open]);
   useEffect(() => {
     if (!open) return;
