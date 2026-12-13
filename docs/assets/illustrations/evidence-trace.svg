@@ -1,0 +1,197 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1100" height="275" viewBox="0 0 1100 275" role="img" aria-labelledby="title description">
+  <title id="title">How Ada’s LRU cache earned 83.1 out of 100</title>
+  <desc id="description">The correctness score combines execution at 100%, static analysis at 76%, the judge at 67% and rules at 88%. Ada earned 40 of 45 points for correctness, 23.05 of 30 for code quality and 20 of 25 for documentation. The displayed score is 83.1 out of 100, a B.</desc>
+  <style>
+    text{font-family:Inter,"Helvetica Neue",Arial,sans-serif;fill:#112f35;font-variant-numeric:tabular-nums}
+    .source{font-size:19px;font-weight:500}
+    .value{font-size:20px;font-weight:700;text-anchor:end}
+    .label{font-size:21px;font-weight:600;letter-spacing:-.5px}
+    .points{font-size:36px;font-weight:700;letter-spacing:-1.4px}
+    .outof{fill:#516b70;font-size:22px;font-weight:500;letter-spacing:-.6px}
+    .total{fill:#086c58}
+    .ink{fill:none;stroke:#12363b;stroke-width:1.85;stroke-linejoin:round;stroke-linecap:round}
+    .fine{stroke-width:1.25}
+    .sheet{fill:#fff}
+    .edge{fill:#e5efee}
+    .mint{fill:#83e7c6}
+    .deep{fill:#12363b}
+    .tint{fill:#cef8e9}
+    .rule{stroke:#90aaa9}
+    .signal{stroke:#078568}
+    .wire{fill:none;stroke-width:1.6;stroke-linecap:round;stroke:#a0b9b7}
+    .flow{stroke:#078568;stroke-dasharray:14 190;animation:travel 4.8s linear infinite}
+    .track{stroke:#dce9e7;stroke-width:5;stroke-linecap:round}
+    .amount{stroke:#0c866d}
+    .operator{fill:none;stroke:#668684;stroke-width:2.75;stroke-linecap:round}
+    .float{animation:lift 5.2s ease-in-out infinite}
+    .slow{animation-duration:6.4s}
+    .pulse{animation:pulse 3.8s ease-in-out infinite}
+    .trace{animation:trace 5.2s ease-in-out infinite;stroke-dasharray:54}
+    .a{animation-delay:-1.2s}
+    .b{animation-delay:-2.4s}
+    .c{animation-delay:-3.6s}
+    .d{animation-delay:-4.5s}
+    @keyframes travel{from{stroke-dashoffset:20}to{stroke-dashoffset:-184}}
+    @keyframes lift{0%,100%{transform:translateY(1px)}50%{transform:translateY(-4px)}}
+    @keyframes pulse{0%,100%{opacity:.45}40%,65%{opacity:1}}
+    @keyframes trace{0%,9%,100%{stroke-dashoffset:54}27%,85%{stroke-dashoffset:0}}
+    @media(prefers-color-scheme:dark){
+      text{fill:#ecf7f6}
+      .outof{fill:#a9c0bf}
+      .total{fill:#82e8c8}
+      .operator{stroke:#8eafae}
+      .track{stroke:#324a50}
+      .amount,.flow{stroke:#68dcb7}
+      .wire:not(.flow){stroke:#557176}
+      .ink{stroke:#c2dbd9}
+      .sheet{fill:#15333c}
+      .edge{fill:#10272e}
+      .tint{fill:#1b514d}
+      .deep{fill:#0c2026}
+      .signal{stroke:#71ebc8}
+      .rule{stroke:#718e90}
+    }
+    @media(prefers-reduced-motion:reduce){
+      .flow,.float,.pulse,.trace{animation:none}
+      .flow{opacity:0}
+    }
+  </style>
+  <defs>
+    <path id="e1" d="M242 51H261C284 51 287 86 314 86"/>
+    <path id="e2" d="M242 111H261C285 111 288 98 328 98"/>
+    <path id="e3" d="M242 171H261C288 171 284 110 314 110"/>
+    <path id="e4" d="M242 231H261C292 231 281 122 328 122"/>
+    <g id="layer">
+      <path class="sheet" d="M-67 0 0-38.68 67 0V12L0 50.68-67 12Z"/>
+      <path class="edge" d="M0 38.68 67 0V12L0 50.68Z"/>
+      <path d="m-67 0 67 38.68"/>
+      <path class="fine" d="m-59 10.62 18 10.4m5 2.88 4 2.31"/>
+      <path class="signal" stroke-width="3" d="m50 15.8 8-4.62"/>
+    </g>
+    <g id="window">
+      <path class="edge" d="M0 0-8-8H98L106 0V78H0L-8 70V-8"/>
+      <path class="sheet" d="M0 0H106V78H0Z"/>
+      <path d="M0 0-8-8"/>
+      <path class="rule fine" d="M0 15H106"/>
+    </g>
+    <g id="volume">
+      <path class="sheet" d="M-65-4 8-46.15 65-13.24V8.76L-8 50.91-65 18Z"/>
+      <path class="edge" d="M-8 28.91 65-13.24V8.76L-8 50.91Z"/>
+      <path class="tint" d="M-65-4-8 28.91V50.91L-65 18Z"/>
+      <path class="fine rule" d="m-3 32.02 62-35.8M-3 37.02 59 1.22"/>
+      <path d="m-56 1.2 0 22m6-18.55v22m31-4.1v22"/>
+      <path class="fine" d="m-43 15.7 16 9.24"/>
+    </g>
+    <path id="plus" d="M-9 0H9M0-9V9"/>
+  </defs>
+  <g class="wire">
+    <use xlink:href="#e1"/>
+    <use xlink:href="#e2"/>
+    <use xlink:href="#e3"/>
+    <use xlink:href="#e4"/>
+    <use class="flow" xlink:href="#e1"/>
+    <use class="flow a" xlink:href="#e2"/>
+    <use class="flow b" xlink:href="#e3"/>
+    <use class="flow c" xlink:href="#e4"/>
+  </g>
+  <g class="source">
+    <text x="18" y="36">Execution</text>
+    <text x="18" y="96">Static analysis</text>
+    <text x="18" y="156">Judge</text>
+    <text x="18" y="216">Rules</text>
+  </g>
+  <g class="value">
+    <text x="222" y="36">100%</text>
+    <text x="222" y="96">76%</text>
+    <text x="222" y="156">67%</text>
+    <text x="222" y="216">88%</text>
+  </g>
+  <g class="track">
+    <path d="M18 51H222M18 111H222M18 171H222M18 231H222"/>
+    <path class="amount" d="M18 51H222M18 111H173.04M18 171H154.68M18 231H197.52"/>
+  </g>
+  <g class="mint" stroke="#0b735e" stroke-width="1.5">
+    <circle class="pulse" cx="242" cy="51" r="3.4"/>
+    <circle class="pulse a" cx="242" cy="111" r="3.4"/>
+    <circle class="pulse b" cx="242" cy="171" r="3.4"/>
+    <circle class="pulse c" cx="242" cy="231" r="3.4"/>
+  </g>
+  <g class="ink" transform="translate(378 0)">
+    <use xlink:href="#layer" y="105"/>
+    <g class="float b"><use xlink:href="#layer" y="80"/></g>
+    <g class="float">
+      <use xlink:href="#layer" y="55"/>
+      <ellipse class="mint" cy="55" rx="35" ry="20.21"/>
+      <path d="m-17 54 12 7 23-13.28" stroke="#20564d" stroke-width="4"/>
+      <path class="trace" d="m-17 54 12 7 23-13.28" stroke="#08292e" stroke-width="4"/>
+      <path class="fine" d="m-48 55 8 4.62M40 50.38 48 55"/>
+    </g>
+  </g>
+  <g class="ink" transform="translate(587 0)">
+    <g class="float slow d">
+      <use xlink:href="#window" transform="matrix(.866 -.5 0 1 -55 76)"/>
+    </g>
+    <g class="float a">
+      <g transform="matrix(.866 -.5 0 1 -40 85)">
+        <use xlink:href="#window"/>
+        <path class="deep" d="M0 15H106V78H0Z"/>
+        <circle class="mint pulse" cx="10" cy="7.5" r="2.2"/>
+        <circle class="mint pulse a" cx="18" cy="7.5" r="2.2"/>
+        <circle class="mint pulse b" cx="26" cy="7.5" r="2.2"/>
+        <path stroke="#fff" stroke-width="3.4" d="M37 30 24 40 37 50M69 30 82 40 69 50"/>
+        <path stroke="#83e7c6" stroke-width="3.6" d="M59 26 47 54"/>
+        <path stroke="#a0bbc1" stroke-width="2.5" d="M14 65H32M40 65H76"/>
+        <path class="pulse" stroke="#83e7c6" stroke-width="4" d="M84 61V69"/>
+      </g>
+    </g>
+  </g>
+  <g class="ink" transform="translate(794 0)">
+    <use xlink:href="#volume" y="105"/>
+    <g class="float slow a"><use xlink:href="#volume" x="7" y="82"/></g>
+    <g class="float c">
+      <use xlink:href="#volume" y="61"/>
+      <path class="mint" d="M-65 57 8 14.85 65 47.76-8 89.91Z"/>
+      <path class="fine" stroke="#12363b" d="M-56 62.2 17 20.05"/>
+      <path stroke="#12363b" stroke-width="2.7" d="m-16 49.5 31-17.9m-24 22 31-17.9M-2 57.6l19-11"/>
+      <g class="float b">
+        <path class="deep" d="M23 78 38 69.34V101l-7.5-1.5L23 109Z"/>
+        <path class="fine" stroke="#83e7c6" d="m27 82 7-4.04"/>
+      </g>
+    </g>
+  </g>
+  <g class="ink" transform="translate(1011 0)">
+    <path class="sheet" d="M-61 113 0 77.78 61 113V124L0 159.22-61 124Z"/>
+    <path class="edge" d="M0 148.22 61 113V124L0 159.22Z"/>
+    <path d="M-61 113 0 148.22"/>
+    <path class="rule fine" stroke-dasharray="2 5" d="M-48 113 0 140.71 48 113"/>
+    <g class="float slow b">
+      <g transform="matrix(.866 -.5 0 1 5 76)">
+        <circle class="edge" cx="-11" cy="-11" r="50"/>
+        <path class="edge" d="M24.36-46.36 35.36-35.36-35.36 35.36-46.36 24.36"/>
+        <circle class="sheet" r="50"/>
+        <circle class="mint" r="42"/>
+        <circle cx="0" cy="0" r="35" class="fine" stroke="#207562" stroke-dasharray="1 5.1"/>
+        <path fill="#102f34" stroke="none" fill-rule="evenodd" d="M-15-23H1Q18-23 18-11Q18-3 11-1Q20 1 20 10Q20 23 2 23H-15ZM-5-15V-5H1Q8-5 8-10Q8-15 1-15ZM-5 3V15H2Q10 15 10 9Q10 3 2 3Z"/>
+      </g>
+    </g>
+  </g>
+  <g text-anchor="middle">
+    <g class="label">
+      <text x="378" y="193">Correctness</text>
+      <text x="587" y="193">Code quality</text>
+      <text x="794" y="193">Documentation</text>
+      <text x="1011" y="193">Overall score</text>
+    </g>
+    <g class="points">
+      <text x="378" y="237">40<tspan class="outof"> / 45</tspan></text>
+      <text x="587" y="237">23.05<tspan class="outof"> / 30</tspan></text>
+      <text x="794" y="237">20<tspan class="outof"> / 25</tspan></text>
+      <text class="total" x="1011" y="237">83.1<tspan class="outof"> / 100</tspan></text>
+    </g>
+  </g>
+  <g class="operator">
+    <use xlink:href="#plus" x="481" y="225"/>
+    <use xlink:href="#plus" x="692" y="225"/>
+    <path d="M892 221c6-8 14 8 20 0M892 230c6-8 14 8 20 0"/>
+  </g>
+</svg>

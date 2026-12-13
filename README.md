@@ -1,45 +1,55 @@
 <p align="center">
-  <img src="docs/assets/branding/mark.png" width="84" alt="GradeLLM logo">
-</p>
-
-<h1 align="center">GradeLLM, grade but lovely!</h1>
-
-<p align="center">
-  Self-hosted grading for code, notebooks, reports and media.<br>
-  Set the rubric, run the checks and show learners where each point came from.
+  <a href="https://gradellm.dwin.codes"><img src="docs/assets/branding/gradellm.svg" width="1100" alt="GradeLLM, grade but lovely! A submission passes through tests and a panel of judges to produce a score."></a>
 </p>
 
 <p align="center">
-  <a href="#run-the-docker-preview">Quick start</a> ·
-  <a href="docs/tour.md">Product tour</a> ·
-  <a href="docs/README.md">Guides</a> ·
-  <a href="#build-against-the-api">API and SDK</a> ·
-  <a href="#system-design">System design</a> ·
-  <a href="docs/deployment.md">Deploy</a>
+  <strong>Self-hosted grading for code, notebooks, documents and media.</strong><br>
+  Set the rubric. Run your tests. Give students a reason for every deduction.
 </p>
 
 <p align="center">
-  <a href="docs/first-evaluation.md"><picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/illustrations/grading-flow.png">
-    <img src="docs/assets/animations/grading-flow.gif" width="920" alt="A submitted program passes through instructor tests and a panel of judges before a reviewer checks the score.">
-  </picture></a>
+  <a href="https://gradellm.dwin.codes">Explore GradeLLM</a> &nbsp;·&nbsp;
+  <a href="https://gradellm.dwin.codes/docs">Documentation</a> &nbsp;·&nbsp;
+  <a href="#run-the-docker-preview">Quick start</a> &nbsp;·&nbsp;
+  <a href="https://gradellm.dwin.codes/docs/api">API reference</a> &nbsp;·&nbsp;
+  <a href="#system-design">Architecture</a>
 </p>
 
-## What did the student get right?
+<p align="center">
+  <a href="https://github.com/dwin-gharibi/GradeLLM/actions/workflows/ci.yml"><img src="https://github.com/dwin-gharibi/GradeLLM/actions/workflows/ci.yml/badge.svg?branch=main" alt="Continuous integration"></a>
+  <a href="https://github.com/dwin-gharibi/GradeLLM/releases"><img src="https://img.shields.io/github/v/release/dwin-gharibi/GradeLLM?color=087859" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-087859" alt="MIT license"></a>
+</p>
 
-In this practice run, Ada's cache implementation passed every execution check. She earned **40 of 45 points for correctness**. The breakdown shows the other evidence that counted, including code analysis and the judge's assessment. An instructor can inspect each finding and correct the grade before Ada sees it.
+## Why did a solution that passed every test earn 83.1%?
+
+Ada’s LRU cache passed every execution check. The rubric also counted static analysis, rule checks and a judge’s assessment. Together they earned **40 of 45 points for correctness**. Code quality and documentation accounted for the other 55 possible points.
+
+[![Correctness 40 of 45, code quality 23.05 of 30 and documentation 20 of 25. The displayed total is 83.1 of 100, a B.](docs/assets/illustrations/evidence-trace.svg)](https://gradellm.dwin.codes/docs/evidence)
+
+Open any criterion to inspect the evidence behind it. Instructors can correct a score before release and keep their review notes private. Students get the published feedback and can see what to improve.
 
 [![Completed LRU cache assignment with the 83.1 out of 100 score, unreleased status and correctness breakdown](frontend/public/guides/graded-submission.jpg)](docs/tour.md#review-a-result)
 
+| Start here | What you can try |
+| --- | --- |
+| [Try the rubric calculator](https://gradellm.dwin.codes/#rubric-weights) | Change the weights and see how the same work earns a different score. |
+| [Grade a Python solution](https://gradellm.dwin.codes/docs/first-grade) | Write a question, add a negative test case and inspect a failed check. |
+| [Connect a course](https://gradellm.dwin.codes/docs/connectors) | Find an import source and choose where reviewed results should go. |
+| [Automate grading](https://gradellm.dwin.codes/docs/api-workflow) | Submit files, follow a run and retrieve the result through the API. |
+
+The [public site](https://gradellm.dwin.codes) hosts examples and guides. To grade your own submissions, run a workspace on your infrastructure.
+
 ## Run the Docker preview
 
-Run Docker Compose from the repository root on a private development machine. Compose reuses the existing database and media volumes. **If this installation uses MinIO, follow the [MinIO startup guide](docs/minio.md#start-and-check-the-application) instead** so every worker uses the same files.
-
-[Configure an online judge](docs/preview.md#choose-a-judge) before grading. Only use trusted practice files. The runner can control the Docker daemon, and Compose publishes the console, API, PostgreSQL and Redis ports on the host. The daemon and runner need the same [sandbox directory](docs/deployment.md#docker-preview). On Linux with a local Docker socket, set its group before starting.
+Use Docker Compose on a private development machine. The runner controls the Docker daemon, and the preview exposes the console, API, PostgreSQL and Redis on host ports. Use trusted practice files and review the [sandbox directory requirements](docs/deployment.md#docker-preview).
 
 ```sh
-export DOCKER_GROUP_ID="$(stat -c %g /var/run/docker.sock)"
+git clone https://github.com/dwin-gharibi/GradeLLM.git
+cd GradeLLM
 ```
+
+[Configure an online judge](docs/preview.md#choose-a-judge) before grading. On Linux with a local Docker socket, run `export DOCKER_GROUP_ID="$(stat -c %g /var/run/docker.sock)"`. If this workspace already uses MinIO, keep the [MinIO overlay](docs/minio.md#start-and-check-the-application) on every start.
 
 ```sh
 docker compose -f docker-compose.yml build api frontend sandbox-image
@@ -47,19 +57,26 @@ docker compose -f docker-compose.yml up -d --no-build
 docker compose -f docker-compose.yml ps --all
 ```
 
-The API applies migrations on startup. The frontend serves a prebuilt Next.js application. The `sandbox-image` preparation container should exit with code 0.
+The API applies migrations on startup. The `sandbox-image` preparation container should exit with code 0.
 
-1. Open **[localhost:3000](http://localhost:3000)**. [Create a workspace](http://localhost:3000/signin/new) if registration is enabled, or [sign in](http://localhost:3000/signin).
-2. Under **Grade work**, follow the [first assignment](docs/first-evaluation.md). A single negative-number test distinguishes two Python solutions that both pass a positive example.
-3. Open **Tests** to inspect the result, then **Breakdown** to see how the rubric counted it. Keep the practice grade private or review and release it.
+1. Open [localhost:3000](http://localhost:3000). [Create a workspace](http://localhost:3000/signin/new) if registration is enabled, or [sign in](http://localhost:3000/signin).
+2. In **Grade work**, follow the [first assignment](docs/first-evaluation.md). Add a test for `add(-1, -2) == -3` to catch solutions that only work for positive numbers.
+3. Open **Tests** to check the result. **Breakdown** shows its contribution to the grade. **Judge arena** shows the responding model and usage. Review the evidence before releasing feedback.
 
-Check **Judge arena** for the responding model and usage. A new model call can incur charges. Review the [model routing guide](docs/system-design.md#model-routing-with-litellm) before sending real learner work.
+Model calls can incur charges. Check [model routing](docs/system-design.md#model-routing-with-litellm) and your provider’s data policy before sending learner work.
 
-[Console health](http://localhost:3000/api/v1/health/) · [Direct API health](http://localhost:8000/api/v1/health/) · [Searchable guides](http://localhost:3000/docs) · [Preview settings and shutdown](docs/preview.md)
+[Console health](http://localhost:3000/api/v1/health/) · [Direct API health](http://localhost:8000/api/v1/health/) · [Preview settings and shutdown](docs/preview.md)
 
 ## Grade a class
 
-<img align="right" src="docs/assets/illustrations/submission.png" width="112" alt="Stack of submitted source files">
+<p align="center">
+  <a href="https://gradellm.dwin.codes/docs/grading"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/illustrations/grading-flow.png">
+    <img src="docs/assets/animations/grading-flow.gif" width="860" alt="Code submission, instructor tests, independent judges and a reviewed score.">
+  </picture></a>
+</p>
+
+<img align="right" src="docs/assets/illustrations/submission.png" width="132" alt="Stack of submitted source files">
 
 ### Collect the work
 
@@ -71,7 +88,7 @@ Paste a short answer into **Judge anything** for a one-off assessment. Use **Gra
 | --- | --- |
 | [![Python editor beside judge and scoring options](frontend/public/guides/judging-editor.jpg)](docs/tour.md) | [![A learner's source file open with line numbers and file search](docs/assets/screenshots/submission-reader.jpg)](docs/tour.md#follow-a-submission) |
 
-<img align="right" src="docs/assets/illustrations/tests.png" width="112" alt="Three layers of instructor checks">
+<img align="right" src="docs/assets/illustrations/tests.png" width="132" alt="Three layers of instructor checks">
 
 ### Decide what counts
 
@@ -81,19 +98,19 @@ How much should a correct but slow solution earn? Change the rubric weights and 
 
 [Edit a rubric](docs/configuration.md) · [Define tests](docs/interactive-testing.md) · [Build a grading pipeline](docs/grading-pipelines.md)
 
-<img align="right" src="docs/assets/illustrations/judges.png" width="112" alt="A panel of independent reviewers">
+<img align="right" src="docs/assets/illustrations/judges.png" width="132" alt="A panel of independent reviewers">
 
 ### Assign reviewers and inspect their work
 
 Give each [grader agent](docs/interactive-testing.md#set-up-an-agent-team) a brief, a harness and an explicit set of tools. Choose a [sandbox](docs/sandbox-targets.md) for execution. Add [skills, plugins](docs/extensions.md) and [web research](docs/research.md) when a task needs them. Check the tool transcript and the evidence cited for each verdict.
 
-For images and voice, choose a model that accepts the [original media](http://localhost:3000/docs/agents#voice-and-images). A transcript can show what a learner said. An assessment of pronunciation needs the audio.
+For images and voice, choose a model that accepts the [original media](https://gradellm.dwin.codes/docs/agents#voice-and-images). A transcript can show what a learner said. An assessment of pronunciation needs the audio.
 
 | Choose the grading criteria | Check the judge's explanation |
 | --- | --- |
 | [![Rubric editor with criterion weights and version information](docs/assets/screenshots/rubric-library.jpg)](docs/configuration.md) | [![An online judge identifies both measurements in a motion report and awards ten points](docs/assets/screenshots/online-verdict.jpg)](docs/end-to-end-qa.md#online-grading-and-review) |
 
-<img align="right" src="docs/assets/illustrations/feedback.png" width="112" alt="A reviewed score with a check mark">
+<img align="right" src="docs/assets/illustrations/feedback.png" width="132" alt="A reviewed score with a check mark">
 
 ### Review and release
 
@@ -107,7 +124,7 @@ An instructor can hold a grade or correct it with a private reason. Changing a r
 
 ## Connect the course
 
-Choose where students submit work and where results should go. The [connector directory](http://localhost:3000/docs/connectors) lists 160 adapters. Each provider supports its own combination of imports, grade delivery and notifications. The recording shows the route picker. Connecting an account requires [provider credentials and an assignment mapping](docs/integration-accounts.md).
+Choose where students submit work and where results should go. The [connector directory](https://gradellm.dwin.codes/docs/connectors) shows which platforms can import submissions, accept grades or send notifications. Connecting an account requires [provider credentials and an assignment mapping](docs/integration-accounts.md).
 
 [![Screen recording of selecting submission sources and result destinations and reading the updated route](docs/assets/animations/connectors.gif)](docs/integrations.md)
 
@@ -119,7 +136,7 @@ Use **Sync now** to verify the first import before scheduling more. Before enabl
 
 ## System design
 
-Follow a submission through the [Kubernetes deployment](infra/helm/gradellm/README.md). The map shows where a run can call a model, open a sandbox or wait for an instructor. Select the diagram to zoom in.
+[Follow one attempt](https://gradellm.dwin.codes/docs/system-design) from upload to release. The diagram shows the Kubernetes deployment, including the worker queues, model gateway, storage and review steps. Select it to zoom in.
 
 [![GradeLLM on Kubernetes. Ingress routes the console and API. Django and Celery share PostgreSQL and MinIO or S3. Redis dispatches each run to one worker. Optional branches show sandbox sessions, LiteLLM and staff review.](docs/assets/diagrams/grade-system.png)](docs/assets/diagrams/grade-system.svg)
 
@@ -137,7 +154,7 @@ Follow a submission through the [Kubernetes deployment](infra/helm/gradellm/READ
 
 ## Build against the API
 
-Create a scoped service key under **Members & API keys**. The [HTTP walkthrough](docs/multipart.md) includes the headers, permissions, example files and retry handling.
+Use the [API reference](https://gradellm.dwin.codes/docs/api) with your workspace URL. Create a scoped service key under **Members & API keys**. The [HTTP walkthrough](docs/multipart.md) includes the headers, permissions, example files and retry handling.
 
 - **Grade immediately.** `POST /api/v1/submissions/` defaults to `auto_evaluate=true`. Check `evaluation.started` and the returned `evaluation.run_id` before requesting another run.
 - **Review first.** Upload with `auto_evaluate=false`. Send `submission.id` as `submission` in `POST /api/v1/runs/` with `reviewed_attempt` and the `reviewed_brief` from grading options. Reuse the same `grading_request_id` when retrying an unchanged request.
@@ -151,4 +168,4 @@ Choose a [deployment](docs/deployment.md) for your environment. [Ansible](infra/
 
 Before serving a class, [check a release](docs/deployment.md#verify-a-release) with your actual storage, runner, model and delivery destination. Test [backup and restore](docs/operations.md#backup-and-restore) with a matching database and file backup. Size workers using [measured capacity](docs/capacity.md) and consult the [QA record](docs/end-to-end-qa.md) for the environments covered.
 
-[Backend](backend/README.md) · [Frontend](frontend/README.md) · [SDK](sdk/README.md) · [Infrastructure](infra/README.md) · [Documentation](docs/README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
+[Backend](backend/README.md) · [Frontend](frontend/README.md) · [SDK](sdk/README.md) · [Infrastructure](infra/README.md) · [Documentation](docs/README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [PNG banner](frontend/public/guides/gradellm.png) · [MIT license](LICENSE)

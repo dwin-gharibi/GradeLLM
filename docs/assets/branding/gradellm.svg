@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 430" width="1200" height="430" role="img" aria-labelledby="title description">
+  <title id="title">GradeLLM, grade but lovely!</title>
+  <desc id="description">A Python submission moves between test sheets, a panel of three grading agents and a report. The report traces each point back to the work.</desc>
+  <style>
+    svg{--ink:#102e32;--rim:#28484c;--edge:#8aa9a6;--paper:#fcfffe;--side:#dceeea;--shade:#b3d4cb;--green:#047459;--bright:#54e6b0;--grid:#b0ccc7;--soft:#ebf9f5}
+    @media(prefers-color-scheme:dark){svg{--ink:#f0f8f6;--rim:#c3d8d5;--edge:#6f9391;--paper:#162329;--side:#213c3e;--shade:#2f5452;--green:#65ebc4;--bright:#42d6ac;--grid:#4c7777;--soft:#183733}}
+    text{font-family:Inter,"Helvetica Neue",Arial,sans-serif;fill:var(--ink);stroke:none}
+    .wire{fill:none;stroke:var(--rim);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+    .face{fill:var(--paper)}.side{fill:var(--side)}.shade{fill:var(--shade)}.green{fill:var(--bright)}
+    .pencil{stroke:var(--edge);stroke-width:1.25}.ink{stroke:var(--ink)}.signal{stroke:var(--green)}
+    .fine{fill:none;stroke:var(--grid);stroke-width:1.25}
+    @keyframes lift{0%,100%{transform:translateY(1px)}50%{transform:translateY(-10px)}}
+    @keyframes travel{to{stroke-dashoffset:-200}}
+    @keyframes type{0%,59%,100%{stroke-dashoffset:0}72%,77%{stroke-dashoffset:100}}
+    @keyframes light{0%,100%{opacity:.35}42%,65%{opacity:1}}
+    @keyframes blink{0%,39%,46%,100%{transform:scaleY(1)}43%{transform:scaleY(.12)}}
+    @keyframes score{0%,62%,100%{transform:scaleX(1)}78%{transform:scaleX(.15)}}
+    .float{animation:lift 4.4s ease-in-out infinite;animation-delay:var(--delay,0s)}
+    .flow{stroke-width:4.5;stroke-dasharray:9 91;animation:travel 5s linear infinite}
+    .type{stroke-dasharray:100;animation:type 5.8s ease-in-out infinite;animation-delay:var(--delay,0s)}
+    .eyes{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite;animation-delay:var(--delay,0s)}
+    .led{animation:light 2.6s ease-in-out infinite;animation-delay:var(--delay,0s)}
+    .meter{transform-box:fill-box;transform-origin:left;animation:score 5.8s ease-in-out infinite}
+    @media(prefers-reduced-motion:reduce){.float,.flow,.eyes,.type,.meter,.led{animation:none}}
+  </style>
+  <defs>
+    <pattern id="mesh" width="96" height="55.426" patternUnits="userSpaceOnUse">
+      <path d="M0 0 96 55.426M0 55.426 96 0" stroke="var(--grid)" stroke-width=".7"/>
+    </pattern>
+    <radialGradient id="fade">
+      <stop offset="45%" stop-color="white"/><stop offset="100%" stop-color="white" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="wash"><ellipse cx="868" cy="231" rx="373" ry="242" fill="url(#fade)"/></mask>
+    <g id="mark">
+      <path fill="#0f977f" d="M3 23 49 3l1 23 12-5-14 38L19 47 3 59Z"/>
+      <path fill="#91f4c7" d="M3 23 49 3v23Z"/>
+      <path fill="#3bd39e" d="m3 23 46 3-30 21Z"/>
+      <path fill="#60e3b2" d="m19 47 30-21-1 33Z"/>
+      <path fill="#1bba8e" d="m3 23 16 24L3 59Z"/>
+      <path fill="#09816b" d="m19 47 10-11-26-13Z"/>
+    </g>
+    <g id="dock">
+      <path class="shade" d="M-102 0 0 59 102 0v12L0 71l-102-59Z"/>
+      <path class="side" d="M0 59 102 0v12L0 71Z"/>
+      <path class="face" d="m-102 0 102-59L102 0 0 59Z"/>
+      <path class="fine" d="m-89 0 89-51L89 0 0 51Z"/>
+      <path class="signal led" stroke-width="3.5" d="m-85 16 13 7.5"/>
+      <path class="ink" d="m-60 30 5 3m4 2 5 3M70 25l14-8"/>
+    </g>
+    <g id="page">
+      <rect x="0" y="0" width="119" height="110" rx="7" class="face"/>
+      <path class="pencil" d="M0 20H119"/>
+      <circle cx="12" cy="10" r="2.6" fill="var(--green)" stroke="none"/>
+      <circle cx="22" cy="10" r="2.6" fill="var(--edge)" stroke="none"/>
+      <circle cx="32" cy="10" r="2.6" fill="var(--edge)" stroke="none"/>
+    </g>
+    <g id="layer">
+      <path class="side" d="M-80 0 0 46 80 0v8L0 54l-80-46Z"/>
+      <path class="shade" d="M-80 0 0 46v8l-80-46Z"/>
+      <path class="face" d="M-80 0 0-46 80 0 0 46Z"/>
+      <path class="signal" d="m-65 13 18 10.5"/>
+    </g>
+    <g id="bot">
+      <path class="shade" d="m-35-7 35 20 35-20v8L0 21-35 1Z"/>
+      <path class="face" d="M-35-7 0-27 35-7 0 13Z"/>
+      <path class="side" d="m-23-23 23 13 23-13v15L0 5-23-8Z"/>
+      <g class="float">
+        <path class="face" d="M-35-60 0-80 35-60 0-40Z"/>
+        <path class="shade" d="M-35-60 0-40v36l-35-20Z"/>
+        <path class="side" d="M0-40 35-60v36L0-4Z"/>
+        <path d="M0-60V-74"/>
+        <circle r="4.6" cy="-76" class="green led"/>
+        <path class="pencil" d="M-28-45l12 7m-12-1 12 7"/>
+        <g transform="matrix(.866,-.5,0,1,4,-36)">
+          <rect width="31" height="23" rx="5" stroke="none" fill="#0e3536"/>
+          <path class="eyes" d="M10 9v6m11-6v6" stroke="#72f0c6" stroke-width="3.6"/>
+        </g>
+      </g>
+    </g>
+  </defs>
+  <g transform="translate(54 87)">
+    <g class="float"><use xlink:href="#mark" transform="scale(1.24)"/></g>
+    <text x="-4" y="172" textLength="443" lengthAdjust="spacingAndGlyphs" font-size="87" letter-spacing="-3.8" font-weight="750">GradeLLM</text>
+    <text x="1" y="230" font-size="40" font-weight="500" letter-spacing="-1.7">grade but lovely!</text>
+    <path d="M184 244q46-7 100-2" class="wire signal type" pathLength="100" stroke-width="3.5"/>
+  </g>
+  <rect width="1200" height="430" fill="url(#mesh)" mask="url(#wash)" opacity=".62"/>
+  <g class="wire">
+    <path class="fine" d="M551 227 865 46l314 181-314 181Z" stroke-dasharray="3 6"/>
+    <path class="pencil" d="M568 169h12m-6-6v12m546-54h12m-6-6v12M627 326h12m-6-6v12m488-22h12m-6-6v12"/>
+    <path class="pencil" d="M670 233 865 120 1060 233 865 346Z"/>
+    <path class="signal flow" d="M670 233 865 120 1060 233M670 233 865 346 1060 233" pathLength="400"/>
+    <g transform="translate(865 132)">
+      <use xlink:href="#dock"/>
+      <use xlink:href="#layer" y="-12"/>
+      <g class="float" style="--delay:-1s"><use xlink:href="#layer" y="-31"/></g>
+      <g class="float" style="--delay:-.7s">
+        <use xlink:href="#layer" y="-56"/>
+        <g transform="matrix(.866 .5 -.866 .5 0 -88)" stroke-width="4">
+          <path d="M26 10h34M26 31h25M26 52h32"/>
+          <path class="signal type" d="m4 9 5 5 9-11m-14 27 5 5 9-11m-14 27 5 5 9-11" pathLength="100"/>
+        </g>
+      </g>
+    </g>
+    <g transform="translate(672 244)">
+      <use xlink:href="#dock"/>
+      <g class="float" style="--delay:-2s">
+        <use xlink:href="#page" transform="matrix(.866 -.5 0 1 -72 -92)"/>
+        <use xlink:href="#page" transform="matrix(.866 -.5 0 1 -55 -82)"/>
+        <g transform="matrix(.866 -.5 0 1 -38 -72)">
+          <use xlink:href="#page"/>
+          <path d="m39 37-15 13 15 13m41-26 15 13-15 13" stroke-width="4"/>
+          <path d="M66 32 53 68" stroke-width="4.2" class="signal"/>
+          <path class="pencil" d="M17 82h84M17 93h58" stroke-width="2"/>
+          <path class="signal type" d="M17 82h84M17 93h58" pathLength="100" stroke-width="3.5"/>
+        </g>
+      </g>
+    </g>
+    <g transform="translate(1058 244)">
+      <use xlink:href="#dock"/>
+      <g class="float" style="--delay:-3s">
+        <g transform="matrix(.866 -.5 0 1 -59 -84)">
+          <rect x="-7" y="-7" rx="7" width="130" height="123" class="shade"/>
+          <rect rx="7" width="130" height="123" class="face"/>
+          <text x="13" y="49" font-size="33" font-weight="700" letter-spacing="-2">83.1%</text>
+          <path class="pencil" d="M17 90h58m-58 12h44"/>
+          <path d="M18 67h94" stroke="var(--side)" stroke-width="8"/>
+          <path class="signal meter" d="M18 67h78" stroke-width="8"/>
+          <circle class="green" cx="118" cy="104" r="25"/>
+          <path d="m107 104 7 8 15-18" class="type" stroke="#103934" stroke-width="4.5" pathLength="100"/>
+        </g>
+      </g>
+    </g>
+    <g transform="translate(865 337)">
+      <use xlink:href="#dock"/>
+      <use xlink:href="#bot" transform="translate(0 -24) scale(.94)" style="--delay:-2.4s"/>
+      <use xlink:href="#bot" transform="translate(-44 2) scale(.94)" style="--delay:-.7s"/>
+      <use xlink:href="#bot" transform="translate(44 2) scale(.94)" style="--delay:-3s"/>
+    </g>
+  </g>
+</svg>
