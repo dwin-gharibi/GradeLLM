@@ -1,0 +1,75 @@
+x-store: &store
+  AWS_STORAGE_BUCKET_NAME: ${GRADELLM_MINIO_BUCKET:-gradellm}
+  AWS_S3_ENDPOINT_URL: http://minio:9000
+  AWS_S3_ADDRESSING_STYLE: path
+  AWS_S3_REGION_NAME: us-east-1
+  AWS_ACCESS_KEY_ID: ${GRADELLM_MINIO_USER:?Generate .env.minio as described in docs/minio.md}
+  AWS_SECRET_ACCESS_KEY: ${GRADELLM_MINIO_SECRET:?Missing MinIO application secret}
+  AWS_EC2_METADATA_DISABLED: "true"
+x-admin: &admin
+  MINIO_ROOT_USER: ${GRADELLM_MINIO_ADMIN:?Missing MinIO owner}
+  MINIO_ROOT_PASSWORD: ${GRADELLM_MINIO_PASSWORD:?Missing MinIO owner password}
+x-client: &client
+  environment: *store
+  depends_on:
+    minio-init: {condition: service_completed_successfully}
+
+services:
+  minio:
+    image: gradellm/minio:2025-10-15
+    build:
+      context: ./infra/docker
+      dockerfile: minio.Dockerfile
+    environment:
+      <<: *admin
+      MINIO_UPDATE: "off"
+      MINIO_BROWSER_REDIRECT_URL: http://localhost:9101
+      GOMAXPROCS: "2"
+      GOMEMLIMIT: 256MiB
+    cpus: 0.6
+    mem_limit: 448m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs: [/tmp]
+    volumes:
+      - gradellm-objects:/data
+    ports: ["127.0.0.1:9101:9001"]
+    networks: [objects]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "bash -ec 'exec 3<>/dev/tcp/127.0.0.1/9000; printf \"HEAD /minio/health/live HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n\" >&3; read -r line <&3; [[ $$line == *200* ]]'"]
+      start_period: 12s
+      interval: 15s
+      timeout: 4s
+      retries: 5
+  minio-init:
+    image: gradellm/minio:2025-10-15
+    entrypoint: ["/usr/local/bin/minio-init"]
+    environment:
+      <<: [*admin, *store]
+    networks: [objects]
+    depends_on:
+      minio: {condition: service_healthy}
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs: [/tmp]
+    cpus: 0.35
+    mem_limit: 128m
+    restart: "no"
+  api: &networked-client
+    <<: *client
+    networks: [default, objects]
+  worker-evaluation: *networked-client
+  worker-general: *networked-client
+  worker-runner: *networked-client
+  worker-grader: *networked-client
+  beat: *networked-client
+
+networks:
+  objects:
+    driver: bridge
+    name: "${COMPOSE_PROJECT_NAME:-gradellm}_object_store"
+volumes:
+  gradellm-objects:
