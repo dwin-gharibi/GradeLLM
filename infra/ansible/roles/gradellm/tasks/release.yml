@@ -1,0 +1,82 @@
+---
+- name: Roll out GradeLLM services from the deployment directory
+  module_defaults:
+    ansible.builtin.command:
+      chdir: "{{ gradellm_root }}"
+  block:
+    - name: Validate Compose without printing resolved credentials
+      ansible.builtin.command: docker compose -f compose.yml config --quiet
+      changed_when: false
+      no_log: true
+
+    - name: Pull all application and infrastructure images before any downtime
+      ansible.builtin.command: docker compose -f compose.yml pull
+      changed_when: false
+
+    - name: Validate HTTPS configuration before changing running services
+      ansible.builtin.command: >-
+        docker compose -f compose.yml run --rm --no-deps -T --entrypoint caddy
+        caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      changed_when: false
+
+    - name: Wait for PostgreSQL and Redis
+      ansible.builtin.command: >-
+        docker compose -f compose.yml up -d --wait --wait-timeout 180 postgres redis
+      register: gradellm_data_services
+      changed_when: "'Started' in gradellm_data_services.stderr"
+
+    - name: Check for pending migrations using the new backend image
+      ansible.builtin.command: >-
+        docker compose -f compose.yml run --rm --no-deps -T
+        api python manage.py migrate --check --noinput
+      register: gradellm_migrations
+      changed_when: false
+      failed_when: >-
+        gradellm_migrations.rc not in [0, 1]
+        or 'Traceback (' in gradellm_migrations.stderr
+      no_log: true
+
+    - name: Apply pending schema changes in a maintenance window
+      when: gradellm_migrations.rc == 1
+      block:
+        - name: Drain writers and stop the previous release
+          ansible.builtin.command: >-
+            docker compose -f compose.yml stop caddy frontend api beat worker worker-runner
+
+        - name: Capture a pre-migration database and media backup
+          ansible.builtin.command: ./backup.sh
+
+        - name: Run migrations once in a temporary API container
+          ansible.builtin.command: >-
+            docker compose -f compose.yml run --rm --no-deps -T
+            api python manage.py migrate --noinput
+          no_log: true
+
+    - name: Start the application and wait for the health checks
+      ansible.builtin.command: docker compose -f compose.yml up -d --wait --wait-timeout 300
+      register: gradellm_release
+      changed_when: "'Started' in gradellm_release.stderr"
+
+    - name: Verify database, cache, broker and media readback from the API
+      ansible.builtin.command: >-
+        docker compose -f compose.yml exec -T api
+        curl -fsS --max-time 20 http://127.0.0.1:8000/api/v1/health/
+      register: gradellm_dependencies
+      changed_when: false
+      no_log: true
+      retries: 6
+      delay: 5
+      until: >-
+        gradellm_dependencies.rc == 0
+        and (gradellm_dependencies.stdout | from_json).status == 'ok'
+
+    - name: Check both Caddy routes with the public certificate and hostname
+      ansible.builtin.command: >-
+        curl -fsS --max-time 10 --noproxy '*' --output /dev/null
+        --resolve {{ gradellm_domain }}:443:127.0.0.1 https://{{ gradellm_domain }}{{ item }}
+      loop: ["/", "/api/auth/options/"]
+      register: gradellm_https
+      changed_when: false
+      retries: 30
+      delay: 5
+      until: gradellm_https.rc == 0

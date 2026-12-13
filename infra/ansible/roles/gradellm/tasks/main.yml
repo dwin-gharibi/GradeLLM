@@ -1,0 +1,137 @@
+---
+- name: Check system and site configuration before changing the host
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.distribution in ['Debian', 'Ubuntu']
+      - ansible_facts.architecture in ['x86_64', 'aarch64']
+      - ansible_facts.service_mgr == 'systemd'
+      - gradellm_domain | default('') is match('^([a-z0-9][a-z0-9-]*[.])+[a-z]{2,63}$')
+      - gradellm_letsencrypt_email | default('') is match('^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9.-]+[.][a-zA-Z]+$')
+      - gradellm_database_name is match('^[a-z_][a-z0-9_]{0,62}$')
+      - gradellm_database_user is match('^[a-z_][a-z0-9_]{0,62}$')
+      - gradellm_postgres_version | string in ['15', '16', '17']
+      - gradellm_root is match('^(/[a-zA-Z0-9_-]+){2,}$')
+      - gradellm_sandbox_workdir_root is match('^(/[a-zA-Z0-9_-]+){2,}$')
+      - gradellm_root != gradellm_sandbox_workdir_root
+      - gradellm_sandbox_provider in ['none', 'docker']
+      - gradellm_api_replicas | int > 0
+      - gradellm_worker_concurrency | int > 0
+      - gradellm_runner_concurrency | int > 0
+      - gradellm_backup_retention_days | int >= 1
+      - gradellm_default_judges is match('^[a-zA-Z0-9_.-]+(,[a-zA-Z0-9_.-]+)*$')
+    fail_msg: Check the supported host, domain, email and deployment settings in the Ansible README.
+
+- name: Validate required Vault entries without logging them
+  ansible.builtin.assert:
+    that:
+      - gradellm_secret_key is string and gradellm_secret_key | length >= 50
+      - not gradellm_secret_key.startswith('insecure-')
+      - gradellm_database_password is string and gradellm_database_password | length >= 24
+      - gradellm_secret_key != gradellm_database_password
+      - item is string and item == item | trim and item.splitlines() | length <= 1
+  loop:
+    - "{{ gradellm_secret_key | default('') }}"
+    - "{{ gradellm_database_password | default('') }}"
+    - "{{ gradellm_anthropic_api_key | default('') }}"
+    - "{{ gradellm_openrouter_api_key | default('') }}"
+  no_log: true
+
+- name: Install system dependencies
+  ansible.builtin.apt:
+    name: [ca-certificates, curl, gnupg, gzip, python3-apt, tar]
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Configure the host firewall when explicitly requested
+  ansible.builtin.import_tasks: firewall.yml
+  when: gradellm_manage_firewall | bool
+
+- name: Install Docker
+  ansible.builtin.import_tasks: docker.yml
+
+- name: Restrict configuration and backups to the deployment administrator
+  ansible.builtin.file:
+    path: "{{ gradellm_root }}{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  loop: ["", /config, /backups]
+
+- name: Make only the public Caddy configuration readable inside its container
+  ansible.builtin.file:
+    path: "{{ gradellm_root }}/config/caddy"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Make shared media writable by the non-root backend and workers
+  ansible.builtin.file:
+    path: "{{ gradellm_root }}/media"
+    state: directory
+    owner: "1001"
+    group: "1001"
+    mode: "0750"
+
+- name: Prepare the optional isolated runner
+  ansible.builtin.import_tasks: sandbox.yml
+  when: gradellm_sandbox_provider == 'docker'
+
+- name: Render private service environments
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ gradellm_root }}/config/{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "0600"
+  loop:
+    - {src: env.j2, dest: .env}
+    - {src: postgres.env.j2, dest: postgres.env}
+  no_log: true
+  diff: false
+
+- name: Render the Caddy HTTPS configuration
+  ansible.builtin.template:
+    src: Caddyfile.j2
+    dest: "{{ gradellm_root }}/config/caddy/Caddyfile"
+    owner: root
+    group: root
+    mode: "0644"
+  register: gradellm_caddy
+
+- name: Render Compose without inline credentials
+  ansible.builtin.template:
+    src: compose.yml.j2
+    dest: "{{ gradellm_root }}/compose.yml"
+    owner: root
+    group: root
+    mode: "0600"
+  diff: false
+
+- name: Install the backup script
+  ansible.builtin.template:
+    src: backup.sh.j2
+    dest: "{{ gradellm_root }}/backup.sh"
+    mode: "0700"
+    owner: root
+    group: root
+
+- name: Install the backup service and timer
+  ansible.builtin.template:
+    src: "backup.{{ item }}.j2"
+    dest: "/etc/systemd/system/gradellm-backup.{{ item }}"
+    mode: "0644"
+  loop: [service, timer]
+  register: gradellm_backup_units
+
+- name: Deploy the release
+  ansible.builtin.import_tasks: release.yml
+
+- name: Enable nightly backups after a successful rollout
+  ansible.builtin.systemd_service:
+    name: gradellm-backup.timer
+    enabled: true
+    state: "{{ 'restarted' if gradellm_backup_units.changed else 'started' }}"
+    daemon_reload: true
