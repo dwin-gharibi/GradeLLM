@@ -1,0 +1,19 @@
+---
+gradellm_root: /opt/gradellm
+gradellm_backend_image: "ghcr.io/dwin-gharibi/gradellm/backend:{{ gradellm_version }}"
+gradellm_frontend_image: "ghcr.io/dwin-gharibi/gradellm/frontend:{{ gradellm_version }}"
+gradellm_postgres_version: "16"
+gradellm_database_name: gradellm
+gradellm_database_user: gradellm
+gradellm_api_replicas: 2
+gradellm_worker_concurrency: 4
+gradellm_runner_concurrency: 2
+gradellm_default_judges: heuristic
+gradellm_auto_release: false
+gradellm_allow_registration: false
+gradellm_manage_firewall: false
+gradellm_sandbox_provider: "none"
+gradellm_sandbox_image: "gradellm/sandbox:{{ gradellm_version }}"
+gradellm_sandbox_workdir_root: /var/tmp/gradellm-sandbox
+gradellm_sandbox_dockerfile: "{{ playbook_dir }}/../docker/sandbox.Dockerfile"
+gradellm_backup_retention_days: 30

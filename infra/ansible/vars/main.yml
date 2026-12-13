@@ -1,0 +1,2 @@
+---
+gradellm_version: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../../VERSION') | trim }}"
