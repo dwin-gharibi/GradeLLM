@@ -27,7 +27,7 @@ CREDENTIAL_ENV: dict[str, tuple[str, ...]] = {
 }
 
 ATTRIBUTION_HEADERS = {
-    "HTTP-Referer": "https://github.com/gradellm/gradellm",
+    "HTTP-Referer": "https://github.com/dwin-gharibi/GradeLLM",
     "X-Title": "GradeLLM",
 }
 

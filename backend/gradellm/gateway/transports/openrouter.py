@@ -22,7 +22,7 @@ logger = structlog.get_logger(__name__)
 API_URL = "https://openrouter.ai/api/v1/chat/completions"
 
 ATTRIBUTION_HEADERS = {
-    "HTTP-Referer": "https://github.com/gradellm/gradellm",
+    "HTTP-Referer": "https://github.com/dwin-gharibi/GradeLLM",
     "X-Title": "GradeLLM",
 }
 
