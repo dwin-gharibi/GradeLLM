@@ -1,0 +1,38 @@
+[tool.ruff]
+line-length = 96
+target-version = "py311"
+extend-exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "C4", "DJ", "T20", "RUF"]
+ignore = [
+    "E501",
+    "B008",
+    "N818",
+    "RUF012",
+    "RUF001",
+    "RUF002",
+    "RUF003",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "T20"]
+"*/management/commands/*" = ["T20"]
+"*/core/healthcheck.py" = ["T20"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["gradellm", "config"]
+
+[tool.mypy]
+python_version = "3.11"
+plugins = ["mypy_django_plugin.main"]
+ignore_missing_imports = true
+warn_unused_ignores = true
+exclude = ["migrations/"]
+
+[tool.django-stubs]
+django_settings_module = "config.settings.dev"
+
+[tool.coverage.run]
+source = ["gradellm"]
+omit = ["*/migrations/*", "*/tests/*"]
