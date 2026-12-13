@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ include "gradellm.fullname" . }}-test-migrations
+  labels: {{- include "gradellm.labels" . | nindent 4 }}
+    app.kubernetes.io/component: test-migrations
+  annotations:
+    "helm.sh/hook": test
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  restartPolicy: Never
+  serviceAccountName: {{ include "gradellm.serviceAccountName" . }}
+  securityContext: {{- toYaml .Values.podSecurityContext | nindent 4 }}
+  containers:
+    - name: check
+      image: {{ include "gradellm.image" . }}
+      securityContext: {{- toYaml .Values.containerSecurityContext | nindent 8 }}
+      command: ["python", "manage.py", "migrate", "--check"]
+      env: {{- include "gradellm.env" . | nindent 8 }}
+      volumeMounts: {{- include "gradellm.scratchMounts" . | nindent 8 }}
+  volumes: {{- include "gradellm.scratchVolumes" . | nindent 4 }}

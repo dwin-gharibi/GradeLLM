@@ -1,0 +1,17 @@
+frontend:
+  autoscaling: {enabled: true}
+worker:
+  pools:
+    runner:
+      autoscaling: {minReplicas: 2, maxReplicas: 12, listLength: 3}
+  autoscaling:
+    enabled: true
+    keda: {enabled: true, brokerAddress: "redis-broker:6379"}
+observability:
+  metrics: {serviceMonitor: {enabled: true}}
+  tracing: {enabled: true}
+image:
+  digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+sandbox:
+  hostSocket: {enabled: true, groupId: 998}
+litellm: {enabled: true}
