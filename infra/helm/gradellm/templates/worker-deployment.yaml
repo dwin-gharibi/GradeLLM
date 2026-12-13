@@ -1,0 +1,228 @@
+{{- $sandbox := .Values.sandbox }}
+{{- $kube := $sandbox.kubernetes }}
+{{- $remote := $sandbox.opensandbox }}
+{{- if and $sandbox.hostSocket.enabled (ne $sandbox.provider "docker") }}
+{{- fail "sandbox.hostSocket.enabled is for the Docker provider only" }}
+{{- end }}
+{{- if and (eq $sandbox.provider "kubernetes") (not $kube.kubeconfigSecret) }}
+{{- fail "Set sandbox.kubernetes.kubeconfigSecret to the name of a dedicated worker Secret" }}
+{{- end }}
+{{- if and $kube.kubeconfigSecret (or (not $kube.isolationVerified) (not $kube.image) (not $kube.runtimeClass) (not $kube.namespace) (eq $kube.namespace "default") (hasPrefix "kube-" $kube.namespace) (eq $kube.namespace .Release.Namespace)) }}
+{{- fail "Direct Kubernetes requires sandbox.kubernetes.isolationVerified, a dedicated namespace, runtimeClass and digest-pinned image" }}
+{{- end }}
+{{- if and $kube.kubeconfigSecret (not (trim (default "" $sandbox.workerImage))) }}
+{{- fail "Set sandbox.workerImage to a GradeLLM worker image containing kubectl before enabling Kubernetes sandbox access" }}
+{{- end }}
+{{- if eq $sandbox.provider "opensandbox" }}
+{{- if or (not $remote.existingSecret) (not (has "GRADELLM_OPENSANDBOX_URL" $remote.keys)) (not (has "GRADELLM_OPENSANDBOX_IMAGE" $remote.keys)) (not (has "GRADELLM_OPENSANDBOX_API_KEY" $remote.keys)) }}
+{{- fail "Set sandbox.opensandbox.existingSecret and include the URL, IMAGE and API_KEY keys for the default OpenSandbox provider" }}
+{{- end }}
+{{- end }}
+{{- $enabled := or $sandbox.hostSocket.enabled (has $sandbox.provider (list "kubernetes" "opensandbox")) }}
+{{- if and (not $enabled) (or $remote.existingSecret $kube.kubeconfigSecret $sandbox.controlPlaneEgress) }}
+{{- fail "Enable an isolated sandbox provider before configuring worker credentials or control-plane egress" }}
+{{- end }}
+{{- range $pool, $cfg := .Values.worker.pools }}
+{{- $sandboxWorker := has $pool (list "runner" "agent" "desktop") }}
+{{- $reviewer := has $pool (list "runner" "agent") }}
+{{- $useKube := and $reviewer $kube.kubeconfigSecret }}
+{{- $mountSocket := and $.Values.sandbox.hostSocket.enabled $sandboxWorker }}
+{{- $useProvider := or $mountSocket (and $reviewer $enabled) }}
+{{- $workerContext := merge (dict "sandboxProvider" (ternary $sandbox.provider "none" $useProvider)) $ }}
+{{- $podContext := deepCopy $.Values.podSecurityContext }}
+{{- if and $mountSocket (ne $.Values.sandbox.hostSocket.groupId nil) }}
+{{- $groups := append (default (list) $podContext.supplementalGroups) (int $.Values.sandbox.hostSocket.groupId) }}
+{{- $_ := set $podContext "supplementalGroups" (uniq $groups) }}
+{{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "gradellm.fullname" $ }}-worker-{{ $pool }}
+  labels: {{- include "gradellm.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: worker
+    gradellm.io/pool: {{ $pool }}
+spec:
+  minReadySeconds: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 25%}
+  {{- if not $.Values.worker.autoscaling.enabled }}
+  replicas: {{ $cfg.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels: {{- include "gradellm.selectorLabels" $ | nindent 6 }}
+      app.kubernetes.io/component: worker
+      gradellm.io/pool: {{ $pool }}
+  template:
+    metadata:
+      labels: {{- include "gradellm.selectorLabels" $ | nindent 8 }}
+        app.kubernetes.io/component: worker
+        gradellm.io/pool: {{ $pool }}
+      annotations:
+        checksum/config: {{ include "gradellm.env" $workerContext | sha256sum }}
+        {{- if $.Values.observability.metrics.enabled }}
+        prometheus.io/scrape: "true"
+        prometheus.io/port: {{ $.Values.observability.metrics.port | quote }}
+        prometheus.io/path: /metrics
+        {{- end }}
+    spec:
+      automountServiceAccountToken: false
+      serviceAccountName: {{ include "gradellm.serviceAccountName" $ }}
+      {{- if and $.Values.sandbox.runtimeClassName $sandboxWorker }}
+      runtimeClassName: {{ $.Values.sandbox.runtimeClassName | quote }}
+      {{- end }}
+      {{- include "gradellm.podSpread" (merge (dict "component" "worker" "pool" $pool) $) | nindent 6 }}
+      securityContext: {{- toYaml $podContext | nindent 8 }}
+      {{- with $.Values.image.pullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      terminationGracePeriodSeconds: {{ default $.Values.worker.terminationGracePeriodSeconds $cfg.terminationGracePeriodSeconds }}
+      {{- with (default $.Values.nodeSelector $cfg.nodeSelector) }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with (default $.Values.tolerations $cfg.tolerations) }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- if or $mountSocket $useKube }}
+      initContainers:
+        {{- if $useKube }}
+        - name: check-kubectl
+          image: {{ $sandbox.workerImage | quote }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          securityContext: {{- toYaml $.Values.containerSecurityContext | nindent 12 }}
+          command: ["kubectl", "version", "--client=true"]
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 128Mi}
+        {{- end }}
+        {{- if $mountSocket }}
+        - name: sandbox-workdir-permissions
+          image: {{ include "gradellm.image" $ }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          securityContext:
+            runAsUser: 0
+            runAsNonRoot: false
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+              add: ["CHOWN", "FOWNER"]
+          command: ["sh", "-c", "chmod 1777 {{ $.Values.sandbox.workdirRoot }}"]
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 64Mi}
+          volumeMounts:
+            - name: sandbox-workdir
+              mountPath: {{ $.Values.sandbox.workdirRoot }}
+        {{- end }}
+      {{- end }}
+      containers:
+        - name: worker
+          {{- if and $reviewer $sandbox.workerImage }}
+          image: {{ $sandbox.workerImage | quote }}
+          {{- else }}
+          image: {{ include "gradellm.image" $ }}
+          {{- end }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          securityContext: {{- toYaml $.Values.containerSecurityContext | nindent 12 }}
+          args:
+            - celery
+            - -A
+            - config.celery
+            - worker
+            - --queues={{ $cfg.queues }}
+            - --concurrency={{ $cfg.concurrency }}
+            - --loglevel={{ $.Values.config.logLevel | lower }}
+            - --prefetch-multiplier=1
+            - --without-gossip
+            - --without-mingle
+            - --max-tasks-per-child={{ default 100 $cfg.maxTasksPerChild }}
+          {{- if $.Values.observability.metrics.enabled }}
+          ports: [{name: metrics, containerPort: {{ $.Values.observability.metrics.port }}}]
+          {{- end }}
+          env:
+            {{- include "gradellm.env" $workerContext | nindent 12 }}
+            - name: GRADELLM_WORKER_HEARTBEAT_FILE
+              value: /var/run/gradellm/worker.heartbeat
+            - name: GRADELLM_WORKER_POOL
+              value: {{ $pool | quote }}
+            - name: GRADELLM_WORKER_METRICS
+              value: {{ ternary "1" "0" $.Values.observability.metrics.enabled | quote }}
+            - name: GRADELLM_WORKER_METRICS_PORT
+              value: {{ $.Values.observability.metrics.port | quote }}
+            {{- if $mountSocket }}
+            - name: GRADELLM_SANDBOX_WORKDIR_ROOT
+              value: {{ $.Values.sandbox.workdirRoot | quote }}
+            {{- end }}
+            {{- if $useKube }}
+            - name: KUBECONFIG
+              value: /etc/gradellm-runner/kubeconfig
+            - name: GRADELLM_KUBERNETES_NAMESPACE
+              value: {{ $kube.namespace | quote }}
+            - name: GRADELLM_KUBERNETES_RUNTIME_CLASS
+              value: {{ $kube.runtimeClass | quote }}
+            - name: GRADELLM_KUBERNETES_IMAGE
+              value: {{ $kube.image | quote }}
+            - name: GRADELLM_KUBERNETES_ISOLATION_VERIFIED
+              value: "1"
+            {{- end }}
+            {{- if and $reviewer $remote.existingSecret }}
+            {{- range $key := $remote.keys }}
+            - name: {{ $key }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $remote.existingSecret | quote }}
+                  key: {{ $key }}
+            {{- end }}
+            {{- end }}
+          startupProbe:
+            exec: &consumerProbe
+              command: ["python", "-m", "gradellm.core.healthcheck", "worker"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 36
+          readinessProbe:
+            exec: *consumerProbe
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            exec: *consumerProbe
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+          resources: {{- toYaml $cfg.resources | nindent 12 }}
+          volumeMounts:
+            {{- include "gradellm.scratchMounts" $ | nindent 12 }}
+            {{- if $useKube }}
+            - name: sandbox-kubeconfig
+              mountPath: /etc/gradellm-runner
+              readOnly: true
+            {{- end }}
+            {{- if $mountSocket }}
+            - name: container-socket
+              mountPath: {{ $.Values.sandbox.hostSocket.path }}
+            - name: sandbox-workdir
+              mountPath: {{ $.Values.sandbox.workdirRoot }}
+            {{- end }}
+      volumes:
+        {{- include "gradellm.scratchVolumes" $ | nindent 8 }}
+        {{- if $useKube }}
+        - name: sandbox-kubeconfig
+          secret:
+            secretName: {{ $kube.kubeconfigSecret | quote }}
+            defaultMode: 288
+            items: [{key: kubeconfig, path: kubeconfig}]
+        {{- end }}
+        {{- if $mountSocket }}
+        - name: container-socket
+          hostPath:
+            path: {{ $.Values.sandbox.hostSocket.path }}
+            type: Socket
+        - name: sandbox-workdir
+          hostPath:
+            path: {{ $.Values.sandbox.workdirRoot }}
+            type: DirectoryOrCreate
+        {{- end }}
+{{- end }}

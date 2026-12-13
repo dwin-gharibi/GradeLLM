@@ -1,0 +1,50 @@
+{{- if .Values.beat.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "gradellm.fullname" . }}-beat
+  labels: {{- include "gradellm.labels" . | nindent 4 }}
+    app.kubernetes.io/component: beat
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {{- include "gradellm.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: beat
+  template:
+    metadata:
+      labels: {{- include "gradellm.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: beat
+      annotations:
+        checksum/config: {{ include "gradellm.env" . | sha256sum }}
+    spec:
+      automountServiceAccountToken: false
+      serviceAccountName: {{ include "gradellm.serviceAccountName" . }}
+      securityContext: {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      {{- with .Values.image.pullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: beat
+          image: {{ include "gradellm.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext: {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          args:
+            - celery
+            - -A
+            - config.celery
+            - beat
+            - --loglevel={{ .Values.config.logLevel | lower }}
+            - --scheduler=django_celery_beat.schedulers:DatabaseScheduler
+          env: {{- include "gradellm.env" . | nindent 12 }}
+          livenessProbe:
+            exec:
+              command: ["python", "-m", "gradellm.core.healthcheck", "beat"]
+            initialDelaySeconds: 45
+            periodSeconds: 60
+            timeoutSeconds: 25
+            failureThreshold: 3
+          resources: {{- toYaml .Values.beat.resources | nindent 12 }}
+          volumeMounts: {{- include "gradellm.scratchMounts" . | nindent 12 }}
+      volumes: {{- include "gradellm.scratchVolumes" . | nindent 8 }}
+{{- end }}

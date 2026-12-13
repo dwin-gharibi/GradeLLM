@@ -1,0 +1,22 @@
+config:
+  extraEnv:
+    GRADELLM_VISUAL_SANDBOX: "1"
+sandbox:
+  image:
+    repository: dwin-gharibi/gradellm/desktop
+worker:
+  pools:
+    desktop:
+      queues: "desktop"
+      replicaCount: 1
+      concurrency: 1
+      maxTasksPerChild: 10
+      resources:
+        requests: {cpu: "1", memory: 1Gi}
+        limits: {cpu: "2", memory: 2Gi}
+      nodeSelector:
+        gradellm.io/untrusted-workloads: "true"
+      tolerations:
+        - key: gradellm.io/untrusted-workloads
+          operator: Exists
+          effect: NoSchedule
