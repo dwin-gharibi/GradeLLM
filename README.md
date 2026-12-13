@@ -21,6 +21,13 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-087859" alt="MIT license"></a>
 </p>
 
+<p align="center">
+  <a href="#run-the-docker-preview"><img src="https://img.shields.io/badge/Docker-Compose-23464a?logo=docker&amp;logoColor=white" alt="Docker Compose quick start"></a>
+  <a href="infra/helm/gradellm/README.md"><img src="https://img.shields.io/badge/Kubernetes-Helm-23464a?logo=kubernetes&amp;logoColor=white" alt="Deploy to Kubernetes with Helm"></a>
+  <a href="sdk/python/README.md"><img src="https://img.shields.io/badge/Python-SDK-23464a?logo=python&amp;logoColor=white" alt="Python SDK"></a>
+  <a href="https://gradellm.dwin.codes/docs/api"><img src="https://img.shields.io/badge/OpenAPI-3.0.3-23464a?logo=openapiinitiative&amp;logoColor=white" alt="OpenAPI 3.0.3 reference"></a>
+</p>
+
 ## Why did a solution that passed every test earn 83.1%?
 
 Ada’s LRU cache passed every execution check. The rubric also counted static analysis, rule checks and a judge’s assessment. Together they earned **40 of 45 points for correctness**. Code quality and documentation accounted for the other 55 possible points.
@@ -136,9 +143,11 @@ Use **Sync now** to verify the first import before scheduling more. Before enabl
 
 ## System design
 
-[Follow one attempt](https://gradellm.dwin.codes/docs/system-design) from upload to release. The diagram shows the Kubernetes deployment, including the worker queues, model gateway, storage and review steps. Select it to zoom in.
+[Follow one attempt](https://gradellm.dwin.codes/docs/system-design) from upload to release. The arrows trace the grading path. The worker can run tests in an isolated sandbox and request a model judgment when the rubric calls for it.
 
-[![GradeLLM on Kubernetes. Ingress routes the console and API. Django and Celery share PostgreSQL and MinIO or S3. Redis dispatches each run to one worker. Optional branches show sandbox sessions, LiteLLM and staff review.](docs/assets/diagrams/grade-system.png)](docs/assets/diagrams/grade-system.svg)
+[![GradeLLM on Kubernetes. Django queues a run through Redis. One Celery worker collects evidence and scores the rubric. Django and Celery share PostgreSQL and MinIO or S3.](frontend/public/guides/grade-system-overview.svg)](docs/assets/diagrams/grade-system.svg)
+
+[Detailed Kubernetes map](docs/assets/diagrams/grade-system.svg) · [Download the service map as a PNG](docs/assets/diagrams/grade-system.png)
 
 | Component | Responsibility |
 | --- | --- |
