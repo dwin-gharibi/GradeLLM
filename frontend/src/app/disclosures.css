@@ -1,0 +1,175 @@
+:root {
+  --disclosure-target: 2.25rem;
+  --disclosure-row: 3.125rem;
+  --disclosure-space: 0.75rem;
+}
+:root[data-density="compact"] {
+  --disclosure-target: 2rem;
+  --disclosure-row: 2.5rem;
+  --disclosure-space: 0.5rem;
+}
+@media (any-pointer: coarse) {
+  :root,
+  :root[data-density="compact"] {
+    --disclosure-target: 2.75rem;
+    --disclosure-row: 3rem;
+  }
+}
+
+details,
+.disclosure-body {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+details > summary,
+button.disclosure-trigger {
+  min-block-size: var(--disclosure-target);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  scroll-margin-block: 5rem;
+  text-align: start;
+  list-style: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+details > summary::marker {
+  content: "";
+}
+
+details > summary:not(.list-none),
+button.disclosure-trigger {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding-inline-end: 1.75rem;
+  font-size: max(0.8125rem, 1em);
+  font-weight: 500;
+  line-height: 1.45;
+}
+details > summary:not(.list-none) {
+  column-gap: 0.55rem;
+  padding-block: 0.375rem;
+}
+details > summary.label {
+  text-transform: none;
+  letter-spacing: normal;
+}
+details > summary:not(.list-none) > svg {
+  flex-shrink: 0;
+}
+details > summary:not(.list-none)::after,
+button.disclosure-trigger::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset-inline-end: 0.55rem;
+  inset-block-start: 50%;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-right: 1.6px solid;
+  border-bottom: 1.6px solid;
+  transform: translateY(-70%) rotate(45deg);
+  color: var(--disclosure-ink, rgb(var(--ink-muted)));
+}
+details[open] > summary:not(.list-none)::after,
+button.disclosure-trigger[aria-expanded="true"]::after {
+  transform: translateY(-25%) rotate(225deg);
+  color: var(--disclosure-ink, rgb(var(--accent-ink)));
+}
+
+details.disclosure-row > summary:not(.list-none),
+button.disclosure-trigger {
+  min-block-size: var(--disclosure-row);
+  inline-size: 100%;
+}
+details.disclosure-row > summary:not(.list-none) {
+  font-size: 0.875rem;
+  column-gap: 0.625rem;
+}
+.disclosure-heading {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  min-inline-size: 0;
+  gap: 0.125rem 1rem;
+}
+.disclosure-note {
+  color: rgb(var(--ink-muted));
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+details.disclosure-row[open] > summary,
+details.disclosure-row[open] > summary > svg {
+  color: rgb(var(--accent-ink));
+}
+.disclosure-body {
+  padding-block: 0.25rem var(--disclosure-space);
+}
+.disclosure-body :where(pre, code) {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+details.disclosure-error {
+  --disclosure-ink: rgb(var(--bad));
+}
+details.disclosure-error > summary {
+  color: var(--disclosure-ink);
+}
+details.disclosure-error > .disclosure-body {
+  margin-block: 0.125rem 0.5rem;
+  border-inline-start: 2px solid rgb(var(--bad) / 0.45);
+  padding-block: 0.125rem;
+  padding-inline-start: var(--disclosure-space);
+  color: rgb(var(--ink-muted));
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+@media (hover: hover) {
+  details > summary:hover,
+  button.disclosure-trigger:enabled:hover {
+    background-color: rgb(var(--ink) / 0.045);
+  }
+}
+details > summary:active,
+button.disclosure-trigger:enabled:active {
+  background-color: rgb(var(--ink) / 0.075);
+}
+details > summary:focus-visible,
+button.disclosure-trigger:focus-visible {
+  outline: 2px solid rgb(var(--accent-ink));
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduce"]) :is(summary, .disclosure-trigger)::after {
+    transition:
+      transform 160ms ease,
+      color 160ms ease;
+  }
+  :root:not([data-motion="reduce"]) details[open]::details-content,
+  :root:not([data-motion="reduce"]) .disclosure-content:not([hidden]) {
+    animation: disclosure-enter 140ms ease-out;
+  }
+}
+@keyframes disclosure-enter {
+  from {
+    opacity: 0.4;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (forced-colors: active) {
+  details > summary:focus-visible,
+  button.disclosure-trigger:focus-visible {
+    outline-color: Highlight;
+  }
+}
