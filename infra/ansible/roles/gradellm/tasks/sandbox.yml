@@ -1,0 +1,44 @@
+---
+- name: Give only the runner UID access to the host workspace
+  ansible.builtin.file:
+    path: "{{ gradellm_sandbox_workdir_root }}"
+    state: directory
+    owner: "1001"
+    group: "1001"
+    mode: "0700"
+
+- name: Read the numeric Docker socket group
+  ansible.builtin.getent:
+    database: group
+    key: docker
+
+- name: Read only the sandbox Dockerfile from the controller checkout
+  ansible.builtin.set_fact:
+    gradellm_sandbox_recipe: "{{ lookup('ansible.builtin.file', gradellm_sandbox_dockerfile, rstrip=False) }}"
+
+- name: Check the sandbox tag against the Dockerfile digest
+  ansible.builtin.command:
+    argv:
+      - docker
+      - image
+      - ls
+      - --quiet
+      - --filter
+      - "label=org.gradellm.recipe={{ gradellm_sandbox_recipe | hash('sha256') }}"
+      - "{{ gradellm_sandbox_image }}"
+  register: gradellm_matching_sandbox
+  changed_when: false
+
+- name: Build on the target using an empty context and the Dockerfile on stdin
+  ansible.builtin.command:
+    argv:
+      - docker
+      - build
+      - --label
+      - "org.gradellm.recipe={{ gradellm_sandbox_recipe | hash('sha256') }}"
+      - --tag
+      - "{{ gradellm_sandbox_image }}"
+      - "-"
+    stdin: "{{ gradellm_sandbox_recipe }}"
+    stdin_add_newline: false
+  when: not (gradellm_matching_sandbox.stdout | trim)
