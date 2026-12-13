@@ -1,0 +1,45 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: gradellm
+  namespace: gradellm
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/proxy-body-size: "256m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [gradellm.example.edu]
+      secretName: gradellm-tls
+  rules:
+    - host: gradellm.example.edu
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend: {service: {name: gradellm-api, port: {number: 8000}}}
+          - path: /admin
+            pathType: Prefix
+            backend: {service: {name: gradellm-api, port: {number: 8000}}}
+          - path: /
+            pathType: Prefix
+            backend: {service: {name: gradellm-frontend, port: {number: 3000}}}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: gradellm-api-egress
+  namespace: gradellm
+spec:
+  podSelector:
+    matchLabels: {app: gradellm-api}
+  policyTypes: [Egress]
+  egress:
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: gradellm}}}]
+    - ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to: [{ipBlock: {cidr: 0.0.0.0/0, except: [169.254.169.254/32]}}]
+      ports:
+        - {protocol: TCP, port: 443}

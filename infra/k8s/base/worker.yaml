@@ -1,0 +1,109 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gradellm-worker
+  namespace: gradellm
+spec:
+  minReadySeconds: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 25%, maxUnavailable: 0}
+  selector:
+    matchLabels: {app: gradellm-worker}
+  template:
+    metadata:
+      labels: {app: gradellm-worker}
+    spec:
+      automountServiceAccountToken: false
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector: {matchLabels: {app: gradellm-worker}}
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector: {matchLabels: {app: gradellm-worker}}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: worker
+          image: gradellm/backend:latest
+          args:
+            - celery
+            - -A
+            - config
+            - worker
+            - --loglevel=info
+            - --queues=default,evaluation,runner,grader,agent,integrations,exports
+            - --concurrency=2
+            - --without-gossip
+            - --without-mingle
+            - --prefetch-multiplier=1
+            - --max-tasks-per-child=50
+          env:
+            - {name: GRADELLM_WORKER_HEARTBEAT_FILE, value: /tmp/worker.heartbeat}
+            - {name: GRADELLM_WORKER_METRICS, value: "0"}
+          envFrom:
+            - configMapRef: {name: gradellm-config}
+            - secretRef: {name: gradellm-secrets}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          startupProbe:
+            timeoutSeconds: 3
+            initialDelaySeconds: 5
+            exec:
+              command: ["python", "-m", "gradellm.core.healthcheck", "worker"]
+            failureThreshold: 12
+            periodSeconds: 10
+          readinessProbe:
+            exec:
+              command: ["python", "-m", "gradellm.core.healthcheck", "worker"]
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            exec:
+              command: ["python", "-m", "gradellm.core.healthcheck", "worker"]
+            initialDelaySeconds: 30
+            periodSeconds: 60
+            timeoutSeconds: 20
+          resources:
+            requests: {cpu: 500m, memory: 1Gi}
+            limits: {cpu: "2", memory: 3Gi}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      terminationGracePeriodSeconds: 3660
+      volumes:
+        - {name: tmp, emptyDir: {}}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: gradellm-worker
+  namespace: gradellm
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: gradellm-worker}
+  minReplicas: 4
+  maxReplicas: 50
+  metrics:
+    - type: Resource
+      resource: {name: cpu, target: {type: Utilization, averageUtilization: 75}}
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 30
+    scaleDown:
+      stabilizationWindowSeconds: 600
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: gradellm-worker
+  namespace: gradellm
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels: {app: gradellm-worker}

@@ -1,0 +1,125 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gradellm-api
+  namespace: gradellm
+spec:
+  minReadySeconds: 5
+  selector:
+    matchLabels: {app: gradellm-api}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  template:
+    metadata:
+      labels: {app: gradellm-api}
+    spec:
+      automountServiceAccountToken: false
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector: {matchLabels: {app: gradellm-api}}
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector: {matchLabels: {app: gradellm-api}}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        fsGroup: 1001
+        seccompProfile: {type: RuntimeDefault}
+      terminationGracePeriodSeconds: 150
+      containers:
+        - name: api
+          image: gradellm/backend:latest
+          args:
+            - gunicorn
+            - config.wsgi:application
+            - --bind=0.0.0.0:8000
+            - --workers=4
+            - --threads=4
+            - --worker-class=gthread
+            - --worker-tmp-dir=/dev/shm
+            - --timeout=120
+            - --graceful-timeout=120
+            - --max-requests=2000
+            - --max-requests-jitter=400
+            - --access-logfile=-
+            - "--access-logformat=%(m)s %({gradellm.route}e)s %(s)s %(D)sus"
+          lifecycle:
+            preStop:
+              exec: {command: ["sleep", "5"]}
+          ports:
+            - {name: http, containerPort: 8000}
+          envFrom:
+            - configMapRef: {name: gradellm-config}
+            - secretRef: {name: gradellm-secrets}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+          startupProbe:
+            httpGet:
+              path: /api/v1/health/live/
+              port: http
+              httpHeaders: [{name: Host, value: gradellm-api}]
+            failureThreshold: 30
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health/live/
+              port: http
+              httpHeaders: [{name: Host, value: gradellm-api}]
+            periodSeconds: 20
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health/ready/
+              port: http
+              httpHeaders: [{name: Host, value: gradellm-api}]
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            requests: {cpu: 250m, memory: 512Mi}
+            limits: {memory: 1Gi}
+      volumes:
+        - {name: tmp, emptyDir: {}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gradellm-api
+  namespace: gradellm
+spec:
+  selector: {app: gradellm-api}
+  ports:
+    - {name: http, port: 8000, targetPort: http}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: gradellm-api
+  namespace: gradellm
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: gradellm-api}
+  behavior:
+    scaleDown: {stabilizationWindowSeconds: 600}
+  minReplicas: 3
+  maxReplicas: 20
+  metrics:
+    - type: Resource
+      resource: {name: cpu, target: {type: Utilization, averageUtilization: 70}}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: gradellm-api
+  namespace: gradellm
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels: {app: gradellm-api}
