@@ -1,0 +1,382 @@
+.runPicker {
+  margin-block-start: 1rem;
+  display: grid;
+  gap: 0.375rem;
+  grid-template-columns: minmax(0, 1fr);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.runPicker select,
+.controls select {
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
+.links,
+.filters,
+.views,
+.context,
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+}
+
+.links {
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.links a,
+.links button,
+.clear,
+.related,
+.filters label,
+.views button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.25rem;
+}
+
+.links a,
+.links button,
+.clear {
+  color: rgb(var(--accent-ink));
+}
+
+.links :is(a, button):hover,
+.clear:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.results {
+  container-type: inline-size;
+  scroll-margin-block-start: 5rem;
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 11rem 10rem 12rem;
+  gap: 0.5rem;
+}
+
+.filters {
+  font-size: 0.8125rem;
+  margin-block: 0.625rem 0.875rem;
+}
+
+.filters label {
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.filters label input {
+  width: 1rem;
+  height: 1rem;
+}
+
+.views {
+  margin-inline-end: auto;
+}
+
+.views button {
+  border-bottom: 2px solid transparent;
+  color: rgb(var(--ink-muted));
+  font-weight: 500;
+}
+
+.views button:is(:hover, [aria-pressed="true"]) {
+  color: rgb(var(--accent-ink));
+}
+
+.views button[aria-pressed="true"] {
+  border-color: currentColor;
+}
+
+.views button span {
+  font-variant-numeric: tabular-nums;
+}
+
+.related {
+  max-width: 100%;
+  margin-top: 0.75rem;
+  background: rgb(var(--accent-soft));
+  color: rgb(var(--accent-ink));
+  padding-inline: 0.625rem;
+  border-radius: var(--radius-sm);
+  text-align: start;
+  font-size: 0.8125rem;
+}
+
+.related svg,
+.context svg {
+  flex-shrink: 0;
+}
+
+.head,
+.summary {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: 2rem minmax(0, 1fr) minmax(9rem, 20%) 6.25rem 1rem;
+  padding-inline: 0.375rem;
+  column-gap: 0.875rem;
+  align-items: center;
+  text-align: start;
+}
+
+.head {
+  padding-block: 0.375rem 0.5rem;
+  color: rgb(var(--ink-muted));
+  font-weight: 500;
+  font-size: 0.75rem;
+}
+
+.head span:first-child {
+  grid-column: 2;
+}
+
+.head span:last-child {
+  text-align: end;
+}
+
+.row,
+.more {
+  border-top: 1px solid rgb(var(--line));
+}
+
+.summary {
+  padding-block: 0.875rem;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-sm);
+  color: rgb(var(--ink-muted));
+  background: rgb(var(--surface-muted));
+}
+
+.icon[data-kind="violation"],
+.confidence[data-low="true"] {
+  color: rgb(var(--warn));
+}
+
+.icon[data-kind="error"] {
+  color: rgb(var(--bad));
+  background: rgb(var(--bad-soft));
+}
+
+.icon[data-kind="satisfaction"] {
+  color: rgb(var(--ok));
+}
+
+.finding,
+.source {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 0.25rem;
+}
+
+.finding strong {
+  font-weight: 500;
+  font-size: 0.875rem;
+  white-space: pre-wrap;
+}
+
+.row details:not([open]) .finding strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.context,
+.source > :last-child,
+.chevron,
+.confidence,
+.empty,
+.more,
+.details dt {
+  color: rgb(var(--ink-muted));
+}
+
+.context,
+.source > :last-child,
+.details dt {
+  font-size: 0.75rem;
+}
+
+.context span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  min-width: 0;
+}
+
+.confidence {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.confidence span {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.row details[open] .chevron {
+  transform: rotate(180deg);
+  color: rgb(var(--accent-ink));
+}
+
+.summary:hover,
+.row details[open] .summary,
+.details {
+  background: rgb(var(--surface-sunken));
+}
+
+.details {
+  padding-block: 0.25rem 0.625rem;
+  padding-inline: 3.25rem 1.25rem;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
+
+.details dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.75rem 1rem;
+  padding-block-end: 0.75rem;
+}
+
+.details dd {
+  margin-top: 0.125rem;
+}
+
+.details dd svg {
+  display: inline;
+  vertical-align: -2px;
+}
+
+.details code {
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.locator {
+  padding-block-start: 0.75rem;
+  border-top: 1px solid rgb(var(--line));
+}
+
+.more {
+  padding-top: 1rem;
+  justify-content: center;
+  font-size: 0.8125rem;
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  padding-block: 1.5rem;
+  text-align: center;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+}
+
+.empty strong {
+  font-weight: 600;
+  color: rgb(var(--ink));
+}
+
+@container (max-width: 54rem) {
+  .controls {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .controls > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .head {
+    display: none;
+  }
+
+  .summary {
+    grid-template-columns: 2rem minmax(0, 1fr) 1rem;
+    align-items: start;
+    padding-inline: 0;
+    gap: 0.5rem 0.625rem;
+  }
+
+  .source,
+  .confidence {
+    grid-column: 2 / -1;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+    font-size: 0.75rem;
+    text-align: start;
+  }
+
+  .confidence span {
+    position: static;
+    clip-path: none;
+    width: auto;
+    height: auto;
+  }
+
+  .chevron {
+    grid-column: 3;
+    grid-row: 1;
+    margin-block-start: 0.25rem;
+  }
+
+  .details {
+    padding-inline: 0.75rem;
+  }
+}
+
+@container (max-width: 37rem) {
+  .controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .controls > :last-child {
+    grid-column: 1 / -1;
+  }
+
+  .views,
+  .links,
+  .context {
+    column-gap: 0.75rem;
+  }
+}
+
+@container (max-width: 23rem) {
+  .controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .source,
+  .confidence {
+    grid-column: 1 / -1;
+  }
+
+  .summary {
+    row-gap: 0.375rem;
+  }
+}
