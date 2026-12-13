@@ -1,0 +1,9 @@
+services:
+  api:
+    environment:
+      GRADELLM_VISUAL_SANDBOX: "1"
+  worker-runner:
+    environment:
+      GRADELLM_VISUAL_SANDBOX: "1"
+      GRADELLM_SANDBOX_IMAGE: gradellm/desktop:latest
+    command: celery -A config worker --loglevel=info --queues=runner,agent,desktop --concurrency=2 --max-tasks-per-child=25
