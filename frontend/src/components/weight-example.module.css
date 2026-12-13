@@ -1,0 +1,336 @@
+.layout {
+  display: grid;
+  grid-template-areas: "art copy" "art controls";
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 22px clamp(40px, 6vw, 100px);
+  padding-block: clamp(44px, 5vw, 78px);
+}
+.copy {
+  grid-area: copy;
+  align-self: end;
+}
+.copy h2 {
+  font-size: clamp(32px, 3.1vw, 46px);
+  font-weight: 620;
+  letter-spacing: -0.05em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+.copy p {
+  font-size: 16px;
+  line-height: 1.6;
+  color: rgb(var(--ink-muted));
+  margin-top: 14px;
+  max-width: 48ch;
+}
+.copy code {
+  font-size: 0.9em;
+  color: rgb(var(--ink));
+}
+.graph {
+  grid-area: art;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28%;
+  align-self: center;
+  width: 100%;
+  max-width: 635px;
+  justify-self: center;
+  direction: ltr;
+  font-variant-numeric: tabular-nums;
+}
+.graph svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.layer {
+  cursor: pointer;
+}
+.layer[data-active="true"] .plate {
+  stroke: var(--iso-accent);
+}
+.layer[data-active="true"] .plate > path:nth-child(3) {
+  fill: color-mix(in srgb, var(--iso-top), var(--iso-accent) 8%);
+}
+.layer[data-zero="true"] .plate > path {
+  stroke-dasharray: 4 6;
+}
+.trace {
+  stroke-dasharray: 9 91;
+  stroke-linecap: round;
+}
+.tick {
+  opacity: 0.42;
+}
+.value,
+.unit {
+  text-anchor: middle;
+  fill: var(--iso-strong);
+  stroke: none;
+  pointer-events: none;
+}
+.value {
+  font-size: 38px;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+}
+.unit {
+  fill: rgb(var(--ink-muted));
+  font-size: 14px;
+}
+.keys {
+  position: relative;
+}
+.keys button {
+  position: absolute;
+  transform: translateY(-50%);
+  padding-inline-start: 12px;
+  min-height: 44px;
+  text-align: left;
+  font-size: clamp(12px, 1vw, 14px);
+  color: rgb(var(--ink-muted));
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+.keys button span:first-child {
+  display: block;
+}
+.keys button strong {
+  font-size: 1.2em;
+  font-weight: 600;
+  color: rgb(var(--ink));
+}
+.keys button:is(:focus-visible, :hover, [data-active="true"]),
+.keys button[data-active="true"] strong {
+  color: rgb(var(--accent-ink));
+}
+.controls {
+  grid-area: controls;
+  align-self: start;
+  font-size: 14px;
+  min-width: 0;
+}
+.controls fieldset {
+  min-width: 0;
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(118px, 1fr) minmax(64px, 1.4fr) 44px;
+  gap: 16px;
+  align-items: center;
+  min-height: 66px;
+  border-bottom: 1px solid rgb(var(--line));
+}
+.row label {
+  font-weight: 550;
+  cursor: pointer;
+}
+.row label span {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 440;
+  color: rgb(var(--ink-muted));
+}
+.row strong {
+  font-weight: 570;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.row:is(:focus-within, [data-active="true"]) strong {
+  color: rgb(var(--accent-ink));
+}
+.track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 44px;
+}
+.track::before,
+.track > span {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  pointer-events: none;
+  height: 3px;
+  border-radius: 2px;
+}
+.track::before {
+  width: 100%;
+  background: rgb(var(--line));
+}
+.track input[type="range"] {
+  appearance: none;
+  position: relative;
+  height: 100%;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  cursor: pointer;
+  color: rgb(var(--ink));
+}
+.track input[type="range"]:focus-visible {
+  outline: 2px solid rgb(var(--accent-ink));
+  outline-offset: 2px;
+  border-radius: 5px;
+}
+.track input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  background: rgb(var(--surface));
+}
+.track input[type="range"]::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  background: rgb(var(--surface));
+}
+.track input[type="range"]:is(:focus-visible, :hover) {
+  color: rgb(var(--accent-ink));
+}
+.result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 10px;
+  padding-block: 10px;
+  color: rgb(var(--ink-muted));
+  font-size: 13px;
+}
+.result strong {
+  color: rgb(var(--ink));
+  margin-inline-start: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.controls a,
+.result button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  font-weight: 520;
+}
+.controls a {
+  color: rgb(var(--accent-ink));
+}
+.controls a:hover,
+.result button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :global(:root:not([data-motion="reduce"])) .float {
+    animation: drift 4.8s ease-in-out infinite;
+  }
+  :global(:root:not([data-motion="reduce"])) .plate {
+    transition:
+      transform 0.25s ease-out,
+      stroke 0.2s;
+  }
+  :global(:root:not([data-motion="reduce"])) .layer[data-active="true"] .plate {
+    transform: translateY(-5px);
+  }
+  :global(:root:not([data-motion="reduce"])) .tick {
+    animation: measure 4.5s ease-in-out infinite;
+  }
+  :global(:root:not([data-motion="reduce"])) .trace {
+    animation: trace 3s linear infinite;
+  }
+}
+@keyframes drift {
+  0%,
+  100% {
+    transform: translateY(-4px);
+  }
+  50% {
+    transform: translateY(4px);
+  }
+}
+@keyframes measure {
+  0%,
+  55%,
+  100% {
+    opacity: 0.35;
+  }
+  75% {
+    opacity: 1;
+  }
+}
+@keyframes trace {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+@media (max-width: 920px) {
+  .layout {
+    grid-template-areas: "copy copy" "art controls";
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px;
+  }
+  .copy p {
+    max-width: 60ch;
+    margin-top: 10px;
+  }
+  .graph {
+    grid-template-columns: minmax(0, 1fr) 34%;
+  }
+  .row {
+    grid-template-columns: 114px minmax(50px, 1fr) 42px;
+    gap: 10px;
+  }
+  .keys button {
+    padding-inline-start: 7px;
+  }
+}
+@media (max-width: 760px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "copy" "art" "controls";
+    gap: 18px;
+  }
+  .graph {
+    max-width: 450px;
+    grid-template-columns: minmax(0, 1fr) 34%;
+  }
+  .copy p {
+    font-size: 14px;
+    max-width: none;
+  }
+  .row {
+    min-height: 60px;
+  }
+  .result {
+    font-size: 12px;
+  }
+  .result strong {
+    font-size: 14px;
+  }
+}
+@media (max-width: 390px) {
+  .layout {
+    gap: 12px;
+  }
+  .graph {
+    grid-template-columns: minmax(0, 1fr) 36%;
+  }
+  .keys button {
+    font-size: 11px;
+    padding-inline-start: 5px;
+  }
+  .row {
+    grid-template-columns: 100px minmax(50px, 1fr) 38px;
+    font-size: 13px;
+  }
+}
