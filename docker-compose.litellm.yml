@@ -1,0 +1,36 @@
+x-proxy-env: &proxy-env
+  LITELLM_BASE_URL: http://litellm:4000/v1
+  LITELLM_API_KEY: ${LITELLM_MASTER_KEY:?Set a LiteLLM Proxy key}
+  GRADELLM_DEFAULT_JUDGES: litellm,litellm-text
+  GRADELLM_AGENT_MODEL: ${GRADELLM_LITELLM_AGENT_MODEL:-litellm:nvidia/nemotron-3.5-lightning:free}
+  GRADELLM_AGENT_MEDIA_KINDS: ${GRADELLM_LITELLM_AGENT_MEDIA_KINDS:-}
+  GRADELLM_AGENTIC_JUDGES: langgraph-agentic
+  OPENROUTER_API_KEY: ""
+x-client: &client
+  environment: *proxy-env
+  depends_on:
+    litellm: {condition: service_healthy}
+
+services:
+  litellm:
+    image: ghcr.io/berriai/litellm:v1.113.2@sha256:c4f105ce8091b5db83d35af2a6774002e446ee72b5969761be475cb9f096993a
+    command: ["--config", "/etc/litellm/config.yaml", "--port", "4000"]
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?Set a LiteLLM Proxy key}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:?Set an OpenRouter credential}
+      LITELLM_LOCAL_MODEL_COST_MAP: "True"
+      LITELLM_LOG: ERROR
+    volumes:
+      - ./infra/helm/gradellm/files/litellm.yaml:/etc/litellm/config.yaml:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:4000/health/readiness', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 60s
+      retries: 5
+  api: *client
+  worker-evaluation: *client
+  worker-runner: *client
+  worker-grader: *client
+  worker-general: *client
+  beat: *client

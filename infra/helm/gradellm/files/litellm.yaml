@@ -1,0 +1,14 @@
+model_list:
+  - model_name: meta/muse-ember-1.1:free
+    litellm_params:
+      model: openrouter/meta/muse-ember-1.1:free
+      api_key: os.environ/OPENROUTER_API_KEY
+  - model_name: nvidia/nemotron-3.5-lightning:free
+    litellm_params:
+      model: openrouter/nvidia/nemotron-3.5-lightning:free
+      api_key: os.environ/OPENROUTER_API_KEY
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+litellm_settings:
+  telemetry: false
+  turn_off_message_logging: true
