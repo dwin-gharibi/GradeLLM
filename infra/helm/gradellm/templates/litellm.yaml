@@ -1,0 +1,81 @@
+{{- if .Values.litellm.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "gradellm.fullname" . }}-litellm
+  labels: {{- include "gradellm.labels" . | nindent 4 }}
+data:
+  config.yaml: |
+    {{- .Files.Get "files/litellm.yaml" | nindent 4 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "gradellm.fullname" . }}-litellm
+  labels: {{- include "gradellm.labels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector: {{- include "gradellm.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: litellm
+  ports:
+    - {name: http, port: 4000, targetPort: http}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "gradellm.fullname" . }}-litellm
+  labels: {{- include "gradellm.labels" . | nindent 4 }}
+spec:
+  minReadySeconds: 5
+  replicas: {{ .Values.litellm.replicas }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector:
+    matchLabels: {{- include "gradellm.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: litellm
+  template:
+    metadata:
+      labels: {{- include "gradellm.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: litellm
+      annotations:
+        checksum/config: {{ .Files.Get "files/litellm.yaml" | sha256sum }}
+    spec:
+      automountServiceAccountToken: false
+      {{- include "gradellm.podSpread" (merge (dict "component" "litellm") .) | nindent 6 }}
+      securityContext: {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      {{- with .Values.image.pullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: litellm
+          image: {{ .Values.litellm.image | quote }}
+          args: ["--config", "/etc/litellm/config.yaml", "--port", "4000"]
+          securityContext: {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          resources: {{- toYaml .Values.litellm.resources | nindent 12 }}
+          env:
+            - {name: HOME, value: /tmp}
+            - {name: LITELLM_LOCAL_MODEL_COST_MAP, value: "True"}
+            - {name: LITELLM_LOG, value: ERROR}
+            {{- range $key := list "LITELLM_MASTER_KEY" "OPENROUTER_API_KEY" }}
+            - name: {{ $key }}
+              valueFrom:
+                secretKeyRef: {name: {{ $.Values.litellm.existingSecret }}, key: {{ $key }}}
+            {{- end }}
+          ports: [{name: http, containerPort: 4000}]
+          startupProbe:
+            httpGet: {path: /health/liveliness, port: http}
+            periodSeconds: 5
+            failureThreshold: 30
+          livenessProbe:
+            httpGet: {path: /health/liveliness, port: http}
+          readinessProbe:
+            httpGet: {path: /health/readiness, port: http}
+          volumeMounts:
+            - {name: config, mountPath: /etc/litellm, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: config
+          configMap: {name: {{ include "gradellm.fullname" . }}-litellm}
+        - {name: tmp, emptyDir: {sizeLimit: 128Mi}}
+{{- end }}
