@@ -339,7 +339,7 @@ try:
         submission_id = serializers.CharField()
         criterion_key = serializers.CharField(allow_null=True)
         reason = serializers.CharField()
-        status = serializers.ChoiceField(choices=sorted(ALLOWED_STATUSES))
+        status = serializers.CharField()
         created_at = serializers.CharField()
         resolution_note = serializers.CharField(allow_null=True)
 
@@ -348,7 +348,7 @@ try:
 
     class RegradeReviewUpdateSerializer(serializers.Serializer):
         id = serializers.CharField()
-        status = serializers.ChoiceField(choices=sorted(ALLOWED_STATUSES))
+        status = serializers.CharField()
         resolution_note = serializers.CharField(
             max_length=MAX_REASON_LENGTH, required=False, allow_null=True, allow_blank=True
         )
@@ -359,8 +359,17 @@ try:
         permission_classes = [AllowAny]
 
         @extend_schema(
+            operation_id="participants_regrades_list",
             tags=["Regrades"],
             summary="List regrade requests for a participant link",
+            parameters=[
+                OpenApiParameter(
+                    name="token",
+                    type=str,
+                    location=OpenApiParameter.PATH,
+                    description="Participant share token.",
+                )
+            ],
             responses={
                 200: RegradeRequestListResponseSerializer,
                 404: RegradeErrorSerializer,
@@ -383,8 +392,17 @@ try:
             return Response({"results": items}, status=status.HTTP_200_OK)
 
         @extend_schema(
+            operation_id="participants_regrades_create",
             tags=["Regrades"],
             summary="Submit a regrade request for a participant link",
+            parameters=[
+                OpenApiParameter(
+                    name="token",
+                    type=str,
+                    location=OpenApiParameter.PATH,
+                    description="Participant share token.",
+                )
+            ],
             request=RegradeRequestCreateSerializer,
             responses={
                 201: RegradeRequestResponseSerializer,
@@ -429,6 +447,7 @@ try:
         permission_classes = [IsAdminUser]
 
         @extend_schema(
+            operation_id="regrades_list",
             tags=["Regrades"],
             summary="List all regrade requests (staff only)",
             parameters=[
@@ -457,6 +476,7 @@ try:
             return Response({"results": items}, status=status.HTTP_200_OK)
 
         @extend_schema(
+            operation_id="regrades_update",
             tags=["Regrades"],
             summary="Update a regrade request status (staff only)",
             request=RegradeReviewUpdateSerializer,
