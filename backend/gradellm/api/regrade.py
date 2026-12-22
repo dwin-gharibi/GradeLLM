@@ -316,16 +316,57 @@ except ImportError:  # pragma: no cover
 
 
 try:
-    from rest_framework import status
+    from drf_spectacular.utils import OpenApiParameter, extend_schema
+    from rest_framework import serializers, status
     from rest_framework.permissions import AllowAny, IsAdminUser
     from rest_framework.response import Response
     from rest_framework.views import APIView
+
+    class RegradeErrorSerializer(serializers.Serializer):
+        detail = serializers.CharField()
+
+    class RegradeRequestCreateSerializer(serializers.Serializer):
+        submission_id = serializers.CharField(max_length=128)
+        criterion_key = serializers.CharField(
+            max_length=128, required=False, allow_null=True, allow_blank=True
+        )
+        reason = serializers.CharField(
+            min_length=MIN_REASON_LENGTH, max_length=MAX_REASON_LENGTH
+        )
+
+    class RegradeRequestResponseSerializer(serializers.Serializer):
+        id = serializers.CharField()
+        submission_id = serializers.CharField()
+        criterion_key = serializers.CharField(allow_null=True)
+        reason = serializers.CharField()
+        status = serializers.ChoiceField(choices=sorted(ALLOWED_STATUSES))
+        created_at = serializers.CharField()
+        resolution_note = serializers.CharField(allow_null=True)
+
+    class RegradeRequestListResponseSerializer(serializers.Serializer):
+        results = RegradeRequestResponseSerializer(many=True)
+
+    class RegradeReviewUpdateSerializer(serializers.Serializer):
+        id = serializers.CharField()
+        status = serializers.ChoiceField(choices=sorted(ALLOWED_STATUSES))
+        resolution_note = serializers.CharField(
+            max_length=MAX_REASON_LENGTH, required=False, allow_null=True, allow_blank=True
+        )
 
     class RegradeRequestView(APIView):
         """Student-facing endpoint to list and submit regrade requests."""
 
         permission_classes = [AllowAny]
 
+        @extend_schema(
+            tags=["Regrades"],
+            summary="List regrade requests for a participant link",
+            responses={
+                200: RegradeRequestListResponseSerializer,
+                404: RegradeErrorSerializer,
+                503: RegradeErrorSerializer,
+            },
+        )
         def get(self, request, token: str):
             if not regrade_requests_enabled():
                 return Response(
@@ -341,6 +382,19 @@ try:
             items = [r.to_public_dict() for r in store.list_for_token(token)]
             return Response({"results": items}, status=status.HTTP_200_OK)
 
+        @extend_schema(
+            tags=["Regrades"],
+            summary="Submit a regrade request for a participant link",
+            request=RegradeRequestCreateSerializer,
+            responses={
+                201: RegradeRequestResponseSerializer,
+                400: RegradeErrorSerializer,
+                404: RegradeErrorSerializer,
+                429: RegradeErrorSerializer,
+                503: RegradeErrorSerializer,
+                507: RegradeErrorSerializer,
+            },
+        )
         def post(self, request, token: str):
             if not regrade_requests_enabled():
                 return Response(
@@ -374,6 +428,23 @@ try:
 
         permission_classes = [IsAdminUser]
 
+        @extend_schema(
+            tags=["Regrades"],
+            summary="List all regrade requests (staff only)",
+            parameters=[
+                OpenApiParameter(
+                    name="status",
+                    type=str,
+                    required=False,
+                    enum=sorted(ALLOWED_STATUSES),
+                    description="Optional status filter.",
+                )
+            ],
+            responses={
+                200: RegradeRequestListResponseSerializer,
+                503: RegradeErrorSerializer,
+            },
+        )
         def get(self, request):
             if not regrade_requests_enabled():
                 return Response(
@@ -385,6 +456,17 @@ try:
             items = [r.to_public_dict() for r in store.list_all(status_filter=status_filter)]
             return Response({"results": items}, status=status.HTTP_200_OK)
 
+        @extend_schema(
+            tags=["Regrades"],
+            summary="Update a regrade request status (staff only)",
+            request=RegradeReviewUpdateSerializer,
+            responses={
+                200: RegradeRequestResponseSerializer,
+                400: RegradeErrorSerializer,
+                404: RegradeErrorSerializer,
+                503: RegradeErrorSerializer,
+            },
+        )
         def patch(self, request):
             if not regrade_requests_enabled():
                 return Response(

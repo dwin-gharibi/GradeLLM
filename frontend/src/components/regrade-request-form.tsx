@@ -57,7 +57,9 @@ export function RegradeRequestForm({
         return;
       }
       setStatus("submitted");
-      setMessage("Your regrade request has been recorded and is pending review.");
+      setMessage(
+        "Your regrade request has been recorded and is pending review.",
+      );
       setReason("");
     } catch {
       setStatus("error");
