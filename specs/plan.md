@@ -74,3 +74,27 @@ The following core modules MUST NOT be modified:
   - `SECURITY.md`: Add dedicated private reporting email (`security@gradellm.example` — clearly marked as configurable placeholder if self-hosted), GitHub Security Advisories URL guidance, response SLA expectations, PGP/encryption guidance, and link to `/.well-known/security.txt`.
   - `frontend/public/.well-known/security.txt`: RFC 9116 compliant `security.txt` with `Contact`, `Expires`, `Preferred-Languages`, `Policy`, and `Canonical` fields (no secrets or PII).
   - `backend/tests/test_security_disclosure.py`: Automated check verifying `SECURITY.md` contains private contact info and `security.txt` follows RFC 9116 required fields (`Contact:`, `Expires:`) without exposing secrets or internal credentials.
+
+---
+
+## Gap Audit Remediation Plan (Gaps 1–15)
+
+All fixes remain **additive, isolated, and reversible**. Core grading pipelines, LLM invocation logic, and primary database schemas remain untouched.
+
+| Gap | Remediation | Target Files |
+|-----|-------------|--------------|
+| 1 | Add repository ownership routing | `.github/CODEOWNERS` |
+| 2 | Add staff regrade review endpoint (list & status update on JSONL store) | `backend/gradellm/api/regrade.py`, `backend/gradellm/api/urls.py` |
+| 3 | Document skipped-by-default live/PG/helm/kustomize/OpenSSL test suites | `docs/optional-verification.md` |
+| 4 | Add cross-platform standalone test target | `Makefile` |
+| 5 | Execute `test-k8s-live.sh --dry-run` in pytest | `backend/tests/test_k8s_live_harness.py` |
+| 6 | Render `RegradeRequestForm` in student portal & fix `/api/v1/` URL | `frontend/src/components/regrade-request-form.tsx`, `frontend/src/app/me/[token]/page.tsx` |
+| 7 | Wire `benchmark-courses` target | `Makefile` |
+| 8 | Document all 8 new env vars | `.env.example` |
+| 9 | Replace `.example` placeholder email with GitHub Security Advisories URL | `SECURITY.md`, `frontend/public/.well-known/security.txt` |
+| 10 | Add optional IP rate limit & active `ParticipantLink` validation | `backend/gradellm/api/regrade.py` |
+| 11 | Support optional Django cache backend for rate limiting | `backend/gradellm/api/regrade.py` |
+| 12 | Change default store path to `backend/data/regrade_requests.jsonl` & add `GRADELLM_REGRADE_MAX_BYTES` cap | `backend/gradellm/api/regrade.py` |
+| 13 | Use absolute HTTPS URLs in RFC 9116 `security.txt` | `frontend/public/.well-known/security.txt`, `backend/tests/test_security_disclosure.py` |
+| 14 | Narrow DRF import exception guard to `(ImportError, ImproperlyConfigured)` & fix ruff `UP017` + formatting | `backend/gradellm/api/regrade.py` |
+| 15 | Add `workflow_dispatch`-only optional checks job | `.github/workflows/ci.yml` |

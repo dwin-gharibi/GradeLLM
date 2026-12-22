@@ -3,7 +3,7 @@ PYTHON ?= $(or $(wildcard $(BACKEND)/.venv/bin/python),python3)
 DIAGRAMS := docs/assets/diagrams
 
 .DEFAULT_GOAL := help
-.PHONY: help setup migrate seed test test-cov lint fmt typecheck frontend-install frontend-build up down logs clean check-compose check-diagrams test-k8s-live
+.PHONY: help setup migrate seed test test-cov test-standalone benchmark-courses lint fmt typecheck frontend-install frontend-build up down logs clean check-compose check-diagrams test-k8s-live
 
 help:
 	@printf '  \033[36m%-18s\033[0m %s\n' \
@@ -13,6 +13,8 @@ help:
 		seed 'Seed a demo tenant and grade a submission end to end' \
 		test 'Run the backend test suite' \
 		test-cov 'Run tests with a coverage report' \
+		test-standalone 'Run standalone unit tests without Django venv' \
+		benchmark-courses 'Run optional offline course grader benchmarks' \
 		lint 'Lint the backend' \
 		fmt 'Format the backend' \
 		typecheck 'Typecheck the frontend' \
@@ -42,6 +44,12 @@ test:
 
 test-cov:
 	cd $(BACKEND) && .venv/bin/python -m pytest --cov=gradellm --cov-report=term-missing
+
+test-standalone:
+	pytest --noconftest -o addopts="" $(BACKEND)/tests/test_k8s_live_harness.py $(BACKEND)/tests/test_regrade_requests.py $(BACKEND)/tests/test_security_disclosure.py
+
+benchmark-courses:
+	cd $(BACKEND) && $(PYTHON) -c "from gradellm.evaluation.course_benchmark import run_course_benchmark; print(run_course_benchmark('all').to_dict())"
 
 lint:
 	cd $(BACKEND) && .venv/bin/ruff check gradellm config tests

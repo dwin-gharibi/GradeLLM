@@ -9,6 +9,7 @@ import { Button, SelectInput } from "@/components/panels/form";
 import { Icon } from "@/components/icon";
 
 import { BoardMeta, StandingsTable } from "@/components/panels/standings";
+import { RegradeRequestForm } from "@/components/regrade-request-form";
 import {
   ApiError,
   shared,
@@ -254,6 +255,10 @@ export default function ParticipantPage({
                     )}
                   </>
                 )}
+                <RegradeRequestForm
+                  participantToken={token}
+                  submissionId={attempt.run_id}
+                />
               </article>
             ))}
           </section>

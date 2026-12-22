@@ -1,5 +1,5 @@
-Contact: mailto:security@gradellm.example
+Contact: https://github.com/mahajialirezaei/GradeLLM/security/advisories/new
 Expires: 2027-12-31T23:59:59.000Z
 Preferred-Languages: en
-Policy: /SECURITY.md
-Canonical: /.well-known/security.txt
+Policy: https://github.com/mahajialirezaei/GradeLLM/blob/main/SECURITY.md
+Canonical: https://github.com/mahajialirezaei/GradeLLM/.well-known/security.txt

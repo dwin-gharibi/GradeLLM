@@ -55,3 +55,18 @@
 - **Phase 1** blocks nothing and is completed first.
 - **US1 (T002–T005)**, **US2 (T006–T009)**, **US3 (T010–T013)**, and **US4 (T014–T016)** are completely independent of each other and touch disjoint files.
 - **Phase 6 (T017)** runs after all story phases complete.
+
+## Phase 7: Gap Audit Remediation (Gaps 1–15)
+
+- [X] T018 [P] Add `.github/CODEOWNERS` (Gap 1)
+- [X] T019 [P] Document skipped/optional verification suites in `docs/optional-verification.md` (Gap 3)
+- [X] T020 [P] Document all new env vars in `.env.example` (Gap 8)
+- [X] T021 [P] Add `benchmark-courses` and `test-standalone` targets in `Makefile` (Gaps 4, 7)
+- [X] T022 [P] Update `SECURITY.md`, `frontend/public/.well-known/security.txt`, and `backend/tests/test_security_disclosure.py` with real GitHub advisory URL and RFC 9116 absolute URIs (Gaps 9, 13)
+- [X] T023 [P] Add dry-run execution test in `backend/tests/test_k8s_live_harness.py` (Gap 5)
+- [X] T024 Update `backend/gradellm/api/regrade.py` for staff review view, IP rate limit, optional `ParticipantLink` validation, optional Django cache limiter, persistent default path + size cap, narrowed exception guard, and `datetime.UTC` (Gaps 2, 10, 11, 12, 14)
+- [X] T025 Register staff `regrades/` route in `backend/gradellm/api/urls.py` (Gap 2)
+- [X] T026 Fix `/api/v1/` path in `frontend/src/components/regrade-request-form.tsx` and wire it into `frontend/src/app/me/[token]/page.tsx` (Gap 6)
+- [X] T027 Add `workflow_dispatch` optional checks job in `.github/workflows/ci.yml` (Gap 15)
+- [X] T028 Update `backend/tests/test_regrade_requests.py` for new store cap, IP limiter, and staff review helpers
+- [X] T029 Run ruff, prettier/syntax checks, standalone pytest, commit, push, and verify GitHub Actions status on `main`

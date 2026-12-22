@@ -6,9 +6,9 @@ Please report security vulnerabilities **privately** to the maintainers rather t
 
 ### Private Disclosure Channels
 
-- **Email**: `security@gradellm.example` (self-hosted deployments should replace this address with their own monitored security inbox).
-- **GitHub Security Advisories**: Use the repository's **Security → Advisories → Report a vulnerability** form when available.
+- **GitHub Security Advisories (primary)**: Submit a private report at <https://github.com/mahajialirezaei/GradeLLM/security/advisories/new>.
 - **Machine-readable policy (`security.txt`)**: Served at `/.well-known/security.txt` (RFC 9116), sourced from `frontend/public/.well-known/security.txt`.
+- **Self-hosted deployments**: Operators running their own instance should replace the contact URL in `frontend/public/.well-known/security.txt` with their own monitored security inbox or advisory form.
 
 ### What to Include
 

@@ -4,6 +4,7 @@ on:
   push:
     branches: [main, "claude/**", "feat/**"]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -544,3 +545,17 @@ jobs:
 
       - name: Validate Compose services and overlays
         run: ./infra/scripts/check-compose.sh
+
+  optional-checks:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - name: Install pytest
+        run: python -m pip install pytest
+      - name: Run standalone additive contract tests
+        run: pytest --noconftest -o addopts="" backend/tests/test_k8s_live_harness.py backend/tests/test_regrade_requests.py backend/tests/test_security_disclosure.py
+      - name: Dry-run live Kubernetes harness
+        run: bash infra/scripts/test-k8s-live.sh --dry-run
