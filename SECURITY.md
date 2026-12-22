@@ -2,11 +2,27 @@
 
 ## Reporting a Vulnerability
 
-Please report security vulnerabilities privately to the maintainers rather than opening a public GitHub issue. Include:
+Please report security vulnerabilities **privately** to the maintainers rather than opening a public GitHub issue.
+
+### Private Disclosure Channels
+
+- **Email**: `security@gradellm.example` (self-hosted deployments should replace this address with their own monitored security inbox).
+- **GitHub Security Advisories**: Use the repository's **Security → Advisories → Report a vulnerability** form when available.
+- **Machine-readable policy (`security.txt`)**: Served at `/.well-known/security.txt` (RFC 9116), sourced from `frontend/public/.well-known/security.txt`.
+
+### What to Include
 
 - Affected component (`backend/`, `frontend/`, `sdk/`, or `infra/`)
 - Reproduction steps or proof-of-concept
-- Impact assessment
+- Impact assessment and any suggested remediation
+
+### Response Expectations
+
+- **Acknowledgement**: Within 3 business days of receipt.
+- **Triage & status update**: Within 7 business days.
+- **Coordinated disclosure**: Please allow maintainers reasonable time to prepare and release a fix before publishing details.
+
+Do **not** include production secrets, API keys, or personal student data in vulnerability reports.
 
 ## Security Architecture Highlights
 

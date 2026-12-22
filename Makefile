@@ -3,7 +3,7 @@ PYTHON ?= $(or $(wildcard $(BACKEND)/.venv/bin/python),python3)
 DIAGRAMS := docs/assets/diagrams
 
 .DEFAULT_GOAL := help
-.PHONY: help setup migrate seed test test-cov lint fmt typecheck frontend-install frontend-build up down logs clean check-compose check-diagrams
+.PHONY: help setup migrate seed test test-cov lint fmt typecheck frontend-install frontend-build up down logs clean check-compose check-diagrams test-k8s-live
 
 help:
 	@printf '  \033[36m%-18s\033[0m %s\n' \
@@ -20,6 +20,7 @@ help:
 		frontend-build 'Build the frontend' \
 		check-compose 'Validate the Docker configurations without starting services' \
 		check-diagrams 'Validate the published diagrams and console service map' \
+		test-k8s-live 'Run optional live Kubernetes sandbox smoke test (requires kubectl/cluster)' \
 		up 'Start the full stack in Docker' \
 		down 'Stop the stack' \
 		logs 'Tail the stack logs' \
@@ -59,6 +60,9 @@ frontend-build:
 
 check-compose:
 	./infra/scripts/check-compose.sh
+
+test-k8s-live:
+	./infra/scripts/test-k8s-live.sh
 
 check-diagrams:
 	$(PYTHON) -c 'import sys; from PIL import Image; [Image.open(f, formats=["PNG"]).load() for f in sys.argv[1:]]' \

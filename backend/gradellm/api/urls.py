@@ -5,6 +5,7 @@ from rest_framework.routers import DefaultRouter
 
 from gradellm.api import views
 from gradellm.api.asset_preview import AssetPreviewView
+from gradellm.api.regrade import RegradeRequestView
 from gradellm.boards.api import (
     ParticipantDashboardView,
     ParticipantLinkViewSet,
@@ -81,6 +82,11 @@ urlpatterns = [
         "participants/<str:token>/standings/",
         ParticipantStandingsView.as_view(),
         name="participant-standings",
+    ),
+    path(
+        "participants/<str:token>/regrades/",
+        RegradeRequestView.as_view(),
+        name="participant-regrades",
     ),
     path("analytics/", views.AnalyticsView.as_view(), name="analytics"),
     path("analytics/judges/", views.JudgeReliabilityView.as_view(), name="judge-reliability"),

@@ -1,0 +1,42 @@
+[
+  {
+    "case_id": "web-semantic-html-pass",
+    "course": "web_dev",
+    "criterion_key": "accessibility",
+    "criterion_title": "Accessibility & Semantics",
+    "criterion_description": "Uses semantic HTML landmarks and alt text for images.",
+    "max_score": 10.0,
+    "expected_score_range": [6.0, 10.0],
+    "expected_pass": true,
+    "excerpts": [
+      {
+        "path": "index.html",
+        "content": "<main>\n  <h1>Course Portal</h1>\n  <img src=\"campus.png\" alt=\"Main campus courtyard\" />\n</main>\n"
+      }
+    ],
+    "facts": [
+      {"key": "a11y.landmark_coverage", "kind": "metric", "normalized": 1.0, "summary": "All landmarks present"},
+      {"key": "a11y.img_alt_ratio", "kind": "metric", "normalized": 1.0, "summary": "All images have alt text"}
+    ]
+  },
+  {
+    "case_id": "web-missing-alt-fail",
+    "course": "web_dev",
+    "criterion_key": "accessibility",
+    "criterion_title": "Accessibility & Semantics",
+    "criterion_description": "Uses semantic HTML landmarks and alt text for images.",
+    "max_score": 10.0,
+    "expected_score_range": [0.0, 5.9],
+    "expected_pass": false,
+    "excerpts": [
+      {
+        "path": "index.html",
+        "content": "<div><img src=\"banner.png\" /><img src=\"logo.png\" /></div>\n"
+      }
+    ],
+    "facts": [
+      {"key": "a11y.img_alt_ratio", "kind": "metric", "normalized": 0.0, "summary": "0/2 images have alt text"},
+      {"key": "a11y.missing_alt", "kind": "violation", "value": 2, "summary": "2 images missing alt attribute"}
+    ]
+  }
+]
