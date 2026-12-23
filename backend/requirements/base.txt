@@ -30,7 +30,7 @@ jsonpath-ng==1.7.0
 
 defusedxml==0.7.1
 vosk==0.3.45
-pypdf==6.21.4
+pypdf==7.2.0
 python-pptx==1.0.2
 Pillow==13.0.0
 nbformat==5.10.4

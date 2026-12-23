@@ -92,7 +92,7 @@
   --iso-strong: #191d24;
   --iso-detail: #b1b7bf;
   --ink-muted: 75 83 94;
-  --ink-faint: 95 103 115;
+  --ink-faint: 78 86 98;
   --line: 226 228 232;
   --line-strong: 192 197 205;
 
@@ -301,7 +301,7 @@ body {
   --accent-soft: 58 27 68;
 }
 :root[data-theme="light"][data-accent="teal"] {
-  --accent-ink: 11 98 80;
+  --accent-ink: 6 78 63;
   --accent-soft: 231 242 237;
 }
 :root[data-theme="light"][data-accent="blue"] {
