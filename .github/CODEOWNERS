@@ -1,0 +1,5 @@
+# Default ownership for sensitive paths
+/SECURITY.md @mahajialirezaei
+/backend/gradellm/api/ @mahajialirezaei
+/infra/ @mahajialirezaei
+/.github/ @mahajialirezaei

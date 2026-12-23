@@ -1,0 +1,80 @@
+[
+  {
+    "case_id": "cs101-binary-search-pass",
+    "course": "cs101_python",
+    "criterion_key": "correctness",
+    "criterion_title": "Algorithmic Correctness",
+    "criterion_description": "Implements binary search in O(log n) time with boundary handling.",
+    "max_score": 10.0,
+    "expected_score_range": [6.0, 10.0],
+    "expected_pass": true,
+    "excerpts": [
+      {
+        "path": "search.py",
+        "content": "def binary_search(nums: list[int], target: int) -> int:\n    lo, hi = 0, len(nums) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if nums[mid] == target:\n            return mid\n        if nums[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n"
+      }
+    ],
+    "facts": [
+      {"key": "tests.defined.pass_ratio.search", "kind": "metric", "normalized": 1.0, "summary": "8/8 tests passed"},
+      {"key": "tests.defined.passed", "kind": "metric", "value": 8, "summary": "8/8 tests passed"}
+    ]
+  },
+  {
+    "case_id": "cs101-binary-search-off-by-one",
+    "course": "cs101_python",
+    "criterion_key": "correctness",
+    "criterion_title": "Algorithmic Correctness",
+    "criterion_description": "Implements binary search in O(log n) time with boundary handling.",
+    "max_score": 10.0,
+    "expected_score_range": [0.0, 5.9],
+    "expected_pass": false,
+    "excerpts": [
+      {
+        "path": "search.py",
+        "content": "def binary_search(nums, target):\n    lo, hi = 0, len(nums)\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if nums[mid] == target:\n            return mid\n        lo = mid + 1\n    return -1\n"
+      }
+    ],
+    "facts": [
+      {"key": "tests.defined.pass_ratio.search", "kind": "metric", "normalized": 0.25, "summary": "2/8 tests passed"},
+      {"key": "tests.defined.failed", "kind": "violation", "value": 6, "summary": "6/8 tests failed"}
+    ]
+  },
+  {
+    "case_id": "cs101-style-docstrings",
+    "course": "cs101_python",
+    "criterion_key": "documentation",
+    "criterion_title": "Code Documentation",
+    "criterion_description": "Functions include clear docstrings and type annotations.",
+    "max_score": 10.0,
+    "expected_score_range": [6.0, 10.0],
+    "expected_pass": true,
+    "excerpts": [
+      {
+        "path": "utils.py",
+        "content": "def clamp(value: float, low: float, high: float) -> float:\n    \"\"\"Clamp value to the inclusive range [low, high].\"\"\"\n    return max(low, min(high, value))\n"
+      }
+    ],
+    "facts": [
+      {"key": "style.docstring_coverage", "kind": "metric", "value": 1.0, "normalized": 1.0, "summary": "100% functions documented"}
+    ]
+  },
+  {
+    "case_id": "cs101-sql-injection-risk",
+    "course": "cs101_python",
+    "criterion_key": "security",
+    "criterion_title": "Security Hygiene",
+    "criterion_description": "Avoids SQL injection by using parameterized queries.",
+    "max_score": 10.0,
+    "expected_score_range": [0.0, 5.9],
+    "expected_pass": false,
+    "excerpts": [
+      {
+        "path": "db.py",
+        "content": "def find_user(conn, name):\n    return conn.execute(f\"SELECT * FROM users WHERE name = '{name}'\").fetchall()\n"
+      }
+    ],
+    "facts": [
+      {"key": "security.sql_injection", "kind": "violation", "value": 1, "summary": "Unsanitized f-string SQL query detected"}
+    ]
+  }
+]

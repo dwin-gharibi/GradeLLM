@@ -113,3 +113,20 @@ Confirm age, phase, UID and absence of an active session before cleanup.
 Keep janitor privileges separate from the worker. To retire the target,
 pause the profiles, drain active sessions and remove the worker binding
 and credentials before decommissioning the namespace.
+
+## Live Cluster Smoke Test
+
+An optional live-cluster validation script is provided in
+[`infra/scripts/test-k8s-live.sh`](../scripts/test-k8s-live.sh) so normal CI
+remains fast and unaffected:
+
+```sh
+# Preview commands without touching a cluster
+./infra/scripts/test-k8s-live.sh --dry-run
+
+# Run against the current kubectl context (creates & cleans up gradellm-live-test)
+make test-k8s-live
+
+# Or spin up an ephemeral kind cluster automatically
+GRADELLM_K8S_CREATE_KIND=1 make test-k8s-live
+```
