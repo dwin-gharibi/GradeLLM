@@ -335,6 +335,12 @@ jobs:
 
   charts:
     runs-on: ubuntu-latest
+    env:
+      # The default source rate-limits CI runners.
+      KUBECONFORM: >-
+        kubeconform -strict -summary -kubernetes-version 1.30.0 -ignore-missing-schemas
+        -cache /tmp/schemas -schema-location
+        https://cdn.jsdelivr.net/gh/yannh/kubernetes-json-schema@master/{{.NormalizedKubernetesVersion}}-standalone{{.StrictSuffix}}/{{.ResourceKind}}{{.KindSuffix}}.json
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -351,6 +357,7 @@ jobs:
         run: |
           curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz \
             | sudo tar xz -C /usr/local/bin kubeconform
+          mkdir -p /tmp/schemas
 
       - name: Render and validate every value set
         run: |
@@ -358,13 +365,13 @@ jobs:
           for values in infra/helm/gradellm/ci/*.yaml; do
             echo "::group::$values"
             helm template gradellm infra/helm/gradellm -f "$values" \
-              | kubeconform -strict -summary -kubernetes-version 1.30.0 -ignore-missing-schemas
+              | $KUBECONFORM
             echo "::endgroup::"
           done
 
       - name: Validate the kustomize manifests too
         run: |
-          kubeconform -strict -summary -kubernetes-version 1.30.0 -ignore-missing-schemas infra/k8s/base/*.yaml
+          $KUBECONFORM infra/k8s/base/*.yaml
 
       - name: Build Kustomize overlays
         run: |
