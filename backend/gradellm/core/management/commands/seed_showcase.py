@@ -460,6 +460,7 @@ class Command(BaseCommand):
                 description="Best released attempt on each assignment.",
                 visibility=Visibility.LINK,
                 naming=Naming.DISPLAY_NAME,
+                include_held=True,
                 created_by=instructor,
             )
             board.assignments.set(Assignment.objects.filter(tenant=tenant))
@@ -470,6 +471,7 @@ class Command(BaseCommand):
                 description="Positions only, without names.",
                 visibility=Visibility.PARTICIPANTS,
                 naming=Naming.ANONYMOUS,
+                include_held=True,
                 created_by=instructor,
             )
             anonymous.assignments.set(

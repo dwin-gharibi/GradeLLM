@@ -4,6 +4,7 @@ import pytest
 from django.core.management import CommandError, call_command
 
 from gradellm.boards.models import RegradeRequest, Scoreboard
+from gradellm.boards.services import standings
 from gradellm.core.showcase import BRIEFS, LEARNERS, REGRADES
 from gradellm.evaluation.models import EvaluationRun
 from gradellm.submissions.models import Learner, Submission
@@ -42,5 +43,6 @@ def test_the_showcase_is_complete_and_safe_to_repeat(passwords):
         "Quiet-Saffron-Harbour-91"
     )
     assert Scoreboard.objects.count() == 2
+    assert all(standings(board).entrants for board in Scoreboard.objects.all())
     assert RegradeRequest.objects.count() == len(REGRADES)
     assert not RegradeRequest.objects.filter(run__grade__released_at=None).exists()
