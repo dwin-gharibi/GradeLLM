@@ -22,6 +22,7 @@ from gradellm.evaluation.models import EvaluationRun
 from gradellm.tenancy.services import record_audit
 
 LISTED = 50
+RESOLUTIONS = [choice for choice in RegradeStatus.choices if choice[0] != RegradeStatus.PENDING]
 
 
 class RegradesDisabled(APIException):
@@ -75,7 +76,7 @@ class RegradeReviewSerializer(RegradeRequestSerializer):
 
 
 class RegradeResolutionSerializer(serializers.Serializer):
-    status = serializers.ChoiceField(choices=[RegradeStatus.APPROVED, RegradeStatus.REJECTED])
+    status = serializers.ChoiceField(choices=RESOLUTIONS)
     resolution_note = serializers.CharField(max_length=2000)
 
 

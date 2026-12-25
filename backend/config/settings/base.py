@@ -214,6 +214,8 @@ SPECTACULAR_SETTINGS = {
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
     "ENUM_NAME_OVERRIDES": {
+        "RegradeStatusEnum": "gradellm.boards.models.RegradeStatus",
+        "RegradeResolutionEnum": "gradellm.api.regrade.RESOLUTIONS",
         "RunStatusEnum": "gradellm.evaluation.models.RunStatus.choices",
         "StepStatusEnum": "gradellm.evaluation.models.StepStatus.choices",
         "ExportJobStatusEnum": "gradellm.exports.models.EXPORT_JOB_STATUS_CHOICES",
