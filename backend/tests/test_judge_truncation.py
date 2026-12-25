@@ -86,6 +86,10 @@ class TestTheFreeJudgesAsShipped:
             "or-liquid-free",
             "or-ling-free",
             "or-nemotron-free",
+            "or-nemotron-super-free",
+            "or-gemma-free",
+            "or-flint-free",
+            "or-glm-free",
         ],
     )
     def test_each_free_judge_leaves_room_for_an_answer_after_thinking(self, judge_class: str):
@@ -102,7 +106,16 @@ class TestTheFreeJudgesAsShipped:
         )
 
     @pytest.mark.parametrize(
-        "judge_class", ["or-liquid-free", "or-ling-free", "or-nemotron-free"]
+        "judge_class",
+        [
+            "or-liquid-free",
+            "or-ling-free",
+            "or-nemotron-free",
+            "or-nemotron-super-free",
+            "or-gemma-free",
+            "or-flint-free",
+            "or-glm-free",
+        ],
     )
     def test_each_free_judge_names_a_model_that_is_free(self, judge_class: str):
         from gradellm.judges.base import judge_registry

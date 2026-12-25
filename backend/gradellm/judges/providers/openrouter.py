@@ -184,6 +184,43 @@ class NemotronFreeJudge(OpenRouterJudge):
         )
 
 
+class GemmaFreeJudge(OpenRouterJudge):
+    name = "or-gemma-free"
+    model = "google/gemma-4-31b-it:free"
+    prefers_structured_output = False
+    max_tokens = 8192
+    reasoning_max_tokens = 4096
+    context_window = 262_144
+
+
+class NemotronSuperFreeJudge(OpenRouterJudge):
+    name = "or-nemotron-super-free"
+    model = "nvidia/nemotron-3.5-super-vl:free"
+    max_tokens = 12288
+    reasoning_max_tokens = 6144
+    timeout_s = 180
+    context_window = 1_000_000
+
+
+class FlintFreeJudge(OpenRouterJudge):
+    name = "or-flint-free"
+    model = "recursive/flint-v1.1:free"
+    prefers_structured_output = False
+    max_tokens = 12288
+    reasoning_max_tokens = 6144
+    timeout_s = 180
+    context_window = 262_144
+
+
+class GlmFreeJudge(OpenRouterJudge):
+    name = "or-glm-free"
+    model = "z-ai/glm-5.3:free"
+    max_tokens = 12288
+    reasoning_max_tokens = 6144
+    timeout_s = 180
+    context_window = 1_048_576
+
+
 class QwenJudge(OpenRouterJudge):
     name = "or-qwen"
     model = "qwen/qwen3-max"

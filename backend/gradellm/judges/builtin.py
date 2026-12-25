@@ -11,13 +11,17 @@ from gradellm.judges.providers.heuristic import HeuristicJudge
 from gradellm.judges.providers.litellm import LiteLLMJudge, LiteLLMTextJudge
 from gradellm.judges.providers.openrouter import (
     DeepSeekFlashJudge,
+    FlintFreeJudge,
     GeminiJudge,
+    GemmaFreeJudge,
+    GlmFreeJudge,
     GptOssJudge,
     LingFreeJudge,
     LiquidFreeJudge,
     LlamaCheapJudge,
     MistralNemoJudge,
     NemotronFreeJudge,
+    NemotronSuperFreeJudge,
     OpenRouterJudge,
     QwenFlashJudge,
     QwenJudge,
@@ -31,6 +35,10 @@ register_judge(OpenRouterJudge)
 register_judge(LiquidFreeJudge)
 register_judge(LingFreeJudge)
 register_judge(NemotronFreeJudge)
+register_judge(NemotronSuperFreeJudge)
+register_judge(GemmaFreeJudge)
+register_judge(FlintFreeJudge)
+register_judge(GlmFreeJudge)
 register_judge(QwenJudge)
 register_judge(GeminiJudge)
 

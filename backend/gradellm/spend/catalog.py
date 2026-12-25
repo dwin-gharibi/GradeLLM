@@ -16,6 +16,10 @@ BUILTIN_GROUPS: dict[str, str] = {
     "or-liquid-free": "openrouter-free",
     "or-ling-free": "openrouter-free",
     "or-nemotron-free": "openrouter-free",
+    "or-nemotron-super-free": "openrouter-free",
+    "or-gemma-free": "openrouter-free",
+    "or-flint-free": "openrouter-free",
+    "or-glm-free": "openrouter-free",
     "heuristic": "local",
 }
 
