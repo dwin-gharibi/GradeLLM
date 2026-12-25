@@ -2,13 +2,14 @@ from __future__ import annotations
 
 import os
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth import get_user_model, password_validation
 from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
-from django.db import transaction
+from django.db import connections, transaction
 from django.utils import timezone
 
 from gradellm.actions import review
@@ -29,6 +30,7 @@ from gradellm.evidence.models import Evidence
 from gradellm.graders.models import GraderProfile, JudgeProfile
 from gradellm.rubrics.models import Check, Criterion, Rubric
 from gradellm.rules.models import RuleSet
+from gradellm.scoring.models import Grade
 from gradellm.submissions.models import Assignment, Learner, Submission
 from gradellm.submissions.services import IncomingFile, ingest_submission, resolve_learner
 from gradellm.tenancy.models import Membership, Role, Tenant
@@ -89,7 +91,10 @@ class Command(BaseCommand):
     def add_arguments(self, parser) -> None:
         parser.add_argument("--judges", default="", help="Comma-separated judge names.")
         parser.add_argument(
-            "--pause", type=float, default=30, help="Seconds between runs, for rate limits."
+            "--pause", type=float, default=0, help="Seconds that each run takes at least."
+        )
+        parser.add_argument(
+            "--parallel", type=int, default=1, help="Submissions to grade at the same time."
         )
         parser.add_argument(
             "--budget-minutes", type=float, default=50, help="Stop grading after this long."
@@ -394,23 +399,36 @@ class Command(BaseCommand):
             for submission in Submission.objects.filter(tenant=tenant).order_by("submitted_at")
             if not self._finished(submission, wanted)
         ]
-        remaining = len(pending)
-        for submission in pending:
+
+        def grade(submission) -> bool:
             if time.monotonic() > deadline:
-                break
+                return False
             started = time.monotonic()
             run = run_evaluation(
                 create_run(submission=submission, triggered_by=self.staff["shirin.rahmani"])
             )
-            grade = getattr(run, "grade", None)
             verdicts = self._verdicts(run)
-            points = f"{grade.total_points:.1f}" if grade else "no grade"
+            result = Grade.objects.filter(run=run).first()
+            points = f"{result.total_points:.1f}" if result else "no grade"
             self.stdout.write(f"{submission}: {run.status}, {points}, {verdicts} judges")
             if verdicts >= wanted:
-                remaining -= 1
                 submission.runs.exclude(pk=run.pk).delete()
             time.sleep(max(0, options["pause"] - (time.monotonic() - started)))
-        return remaining
+            return verdicts >= wanted
+
+        def grade_in_thread(submission) -> bool:
+            try:
+                return grade(submission)
+            except Exception as exc:
+                self.stderr.write(f"{submission}: {type(exc).__name__}: {exc}")
+                return False
+            finally:
+                connections.close_all()
+
+        if options["parallel"] == 1:
+            return len(pending) - sum(map(grade, pending))
+        with ThreadPoolExecutor(options["parallel"]) as pool:
+            return len(pending) - sum(pool.map(grade_in_thread, pending))
 
     def _review(self, tenant) -> None:
         if Scoreboard.objects.filter(tenant=tenant).exists():
