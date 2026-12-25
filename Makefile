@@ -46,7 +46,7 @@ test-cov:
 	cd $(BACKEND) && .venv/bin/python -m pytest --cov=gradellm --cov-report=term-missing
 
 test-standalone:
-	pytest --noconftest -o addopts="" $(BACKEND)/tests/test_k8s_live_harness.py $(BACKEND)/tests/test_regrade_requests.py $(BACKEND)/tests/test_security_disclosure.py
+	pytest --noconftest -o addopts="" $(BACKEND)/tests/test_k8s_live_harness.py $(BACKEND)/tests/test_security_disclosure.py
 
 benchmark-courses:
 	cd $(BACKEND) && $(PYTHON) -c "from gradellm.evaluation.course_benchmark import run_course_benchmark; print(run_course_benchmark('all').to_dict())"

@@ -189,6 +189,7 @@ REST_FRAMEWORK = {
         "signup": os.environ.get("THROTTLE_SIGNUP", "10/hour"),
         "login": os.environ.get("THROTTLE_LOGIN", "10/minute"),
         "share": os.environ.get("THROTTLE_SHARE", "120/minute"),
+        "regrade": os.environ.get("THROTTLE_REGRADE", "5/hour"),
         "password_reset": os.environ.get("THROTTLE_PASSWORD_RESET", "10/hour"),
         "judge": os.environ.get("THROTTLE_JUDGE", "600/hour"),
         "inspect": os.environ.get("THROTTLE_INSPECT", "1200/hour"),
@@ -303,7 +304,8 @@ GRADELLM = {
     "DEFAULT_JUDGES": env_list("GRADELLM_DEFAULT_JUDGES", "claude"),
     "AGENTIC_JUDGES": env_list("GRADELLM_AGENTIC_JUDGES", "claude-agentic"),
     "FREE_JUDGES": env_list(
-        "GRADELLM_FREE_JUDGES", "or-liquid-free,or-ling-free,or-nemotron-free"
+        "GRADELLM_FREE_JUDGES",
+        "or-gemma-free,or-nemotron-super-free,or-flint-free,or-glm-free,or-nemotron-free",
     ),
     "ECONOMY_JUDGES": env_list(
         "GRADELLM_ECONOMY_JUDGES",
@@ -333,6 +335,7 @@ GRADELLM = {
     "MAX_EXPANDED_BYTES": int(
         os.environ.get("GRADELLM_MAX_EXPANDED_BYTES", str(2 * 1024 * 1024 * 1024))
     ),
+    "REGRADE_REQUESTS": env_bool("GRADELLM_ENABLE_REGRADE_REQUESTS", True),
     "AUTO_RELEASE_GRADES": env_bool("GRADELLM_AUTO_RELEASE", False),
     "NOTIFICATION_READ_RETENTION_DAYS": int(
         os.environ.get("GRADELLM_NOTIFICATION_READ_RETENTION_DAYS", "30")

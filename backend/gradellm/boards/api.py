@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from django.db.models import F, Q
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, viewsets
@@ -404,17 +403,8 @@ class ParticipantDashboardView(APIView):
 
     @extend_schema(responses={200: DashboardSerializer, 404: RefusalSerializer})
     def get(self, request, token: str):
-        link = (
-            ParticipantLink.objects.select_related("learner", "scoreboard")
-            .filter(
-                Q(scoreboard__isnull=True) | Q(scoreboard__tenant_id=F("tenant_id")),
-                token=token,
-                tenant__is_active=True,
-                learner__tenant_id=F("tenant_id"),
-            )
-            .first()
-        )
-        if link is None or not link.is_usable:
+        link = services.usable_link(token)
+        if link is None:
             return Response({"detail": "That link is no longer valid."}, status=404)
         link.record_view()
         return Response(
@@ -435,19 +425,9 @@ class ParticipantStandingsView(APIView):
         }
     )
     def get(self, request, token: str):
-        link = (
-            ParticipantLink.objects.select_related("learner", "scoreboard")
-            .filter(
-                Q(scoreboard__isnull=True) | Q(scoreboard__tenant_id=F("tenant_id")),
-                token=token,
-                tenant__is_active=True,
-                learner__tenant_id=F("tenant_id"),
-            )
-            .first()
-        )
+        link = services.usable_link(token)
         if (
             link is None
-            or not link.is_usable
             or link.scoreboard_id is None
             or link.scoreboard.visibility not in (Visibility.LINK, Visibility.PARTICIPANTS)
         ):

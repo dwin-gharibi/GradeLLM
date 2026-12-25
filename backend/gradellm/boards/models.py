@@ -4,6 +4,7 @@ import secrets
 
 from django.conf import settings
 from django.db import models
+from django.db.models import Q
 from django.utils import timezone
 
 from gradellm.core.models import TenantBaseModel
@@ -146,3 +147,46 @@ class ParticipantLink(TenantBaseModel):
         type(self).objects.filter(pk=self.pk).update(
             views=models.F("views") + 1, last_seen_at=timezone.now()
         )
+
+
+class RegradeStatus(models.TextChoices):
+    PENDING = "pending", "Pending"
+    APPROVED = "approved", "Approved"
+    REJECTED = "rejected", "Rejected"
+
+
+class RegradeRequest(TenantBaseModel):
+    learner = models.ForeignKey(
+        "submissions.Learner", on_delete=models.CASCADE, related_name="regrade_requests"
+    )
+    run = models.ForeignKey(
+        "evaluation.EvaluationRun", on_delete=models.CASCADE, related_name="regrade_requests"
+    )
+    criterion_key = models.CharField(max_length=128, blank=True)
+    reason = models.TextField(max_length=2000)
+    status = models.CharField(
+        max_length=16, choices=RegradeStatus.choices, default=RegradeStatus.PENDING
+    )
+    resolution_note = models.TextField(max_length=2000, blank=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+    resolved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="resolved_regrades",
+    )
+
+    class Meta:
+        ordering = ("-created_at", "-id")
+        indexes = [models.Index(fields=("tenant", "status", "-created_at"))]
+        constraints = [
+            models.UniqueConstraint(
+                fields=("run", "criterion_key"),
+                condition=Q(status="pending"),
+                name="uniq_pending_regrade_per_criterion",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.learner} -> {self.run_id} ({self.status})"

@@ -257,7 +257,7 @@ export default function ParticipantPage({
                 )}
                 <RegradeRequestForm
                   participantToken={token}
-                  submissionId={attempt.run_id}
+                  runId={attempt.run_id}
                 />
               </article>
             ))}

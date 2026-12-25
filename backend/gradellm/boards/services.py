@@ -4,10 +4,10 @@ import hashlib
 from dataclasses import asdict, dataclass, field
 
 from django.core.cache import cache
-from django.db.models import Prefetch, Q, prefetch_related_objects
+from django.db.models import F, Prefetch, Q, prefetch_related_objects
 from django.utils import timezone
 
-from gradellm.boards.models import Naming, Ranking, Scoreboard, Visibility
+from gradellm.boards.models import Naming, ParticipantLink, Ranking, Scoreboard, Visibility
 from gradellm.core.enums import RunStatus
 
 CACHE_PREFIX = "gradellm.board"
@@ -233,6 +233,20 @@ def standings(board: Scoreboard, *, fresh: bool = False, shared: bool = False) -
 
 def invalidate(board: Scoreboard) -> None:
     cache.delete_many([_key(board, True), _key(board, False)])
+
+
+def usable_link(token: str) -> ParticipantLink | None:
+    link = (
+        ParticipantLink.objects.select_related("tenant", "learner", "scoreboard")
+        .filter(
+            Q(scoreboard__isnull=True) | Q(scoreboard__tenant_id=F("tenant_id")),
+            token=token,
+            tenant__is_active=True,
+            learner__tenant_id=F("tenant_id"),
+        )
+        .first()
+    )
+    return link if link is not None and link.is_usable else None
 
 
 def dashboard(link) -> dict:

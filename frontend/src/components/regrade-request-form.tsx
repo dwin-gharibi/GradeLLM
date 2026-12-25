@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 
 type RegradeRequestFormProps = {
   participantToken: string;
-  submissionId: string;
+  runId: string;
   criterionKey?: string;
 };
 
@@ -12,7 +12,7 @@ const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "/api/v1";
 
 export function RegradeRequestForm({
   participantToken,
-  submissionId,
+  runId,
   criterionKey,
 }: RegradeRequestFormProps) {
   const [reason, setReason] = useState("");
@@ -41,8 +41,8 @@ export function RegradeRequestForm({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            submission_id: submissionId,
-            criterion_key: criterionKey ?? null,
+            run_id: runId,
+            criterion_key: criterionKey ?? "",
             reason: trimmed,
           }),
         },
@@ -74,13 +74,13 @@ export function RegradeRequestForm({
       className="mt-4 space-y-2 border-t border-line pt-3"
     >
       <label
-        htmlFor={`regrade-reason-${submissionId}`}
+        htmlFor={`regrade-reason-${runId}`}
         className="block text-xs font-medium text-ink-muted"
       >
         Request a regrade
       </label>
       <textarea
-        id={`regrade-reason-${submissionId}`}
+        id={`regrade-reason-${runId}`}
         value={reason}
         onChange={(e) => setReason(e.target.value)}
         minLength={10}
