@@ -123,3 +123,31 @@ The example uses database 0 for `CELERY_BROKER_URL`, 1 for `CELERY_RESULT_BACKEN
 ## Verify a release
 
 Keep one Beat scheduler in production. Check [capacity assumptions](capacity.md), back up the database and submitted files, and confirm schema compatibility with existing workers. Use an internal health check to verify the database, cache, broker and storage. Grade a known submission, confirm its evidence, then verify that a practice student sees the result only after release. Follow the [release checklist](http://localhost:3000/docs/release) and [operations guide](operations.md) before opening traffic. Rolling back an image leaves database migrations in place.
+
+## Coolify
+
+`docker-compose.coolify.yml` runs the whole product on one host: PostgreSQL, Redis,
+the API, two Celery workers, the scheduler and the console. It publishes no ports, so
+the platform's proxy must route the public domain to port 3000 of `frontend`.
+
+Create a Docker Compose application from this repository and set these variables:
+
+| Variable | Value |
+| --- | --- |
+| `GRADELLM_DOMAIN` | The public hostname, without `https://` |
+| `DJANGO_SECRET_KEY` | A random value of at least 50 characters |
+| `POSTGRES_PASSWORD` | A random value with only letters and digits |
+| `OPENROUTER_API_KEY` | Required for the OpenRouter judges |
+| `GRADELLM_DEFAULT_JUDGES` | For example `or-gemma-free,or-flint-free` |
+
+Registration and password reset are closed unless you set
+`GRADELLM_ALLOW_REGISTRATION` or `GRADELLM_ALLOW_PASSWORD_RESET` to `true`. This stack
+does not run submitted code: that needs an isolated sandbox, see
+[sandbox targets](sandbox-targets.md).
+
+### Demo workspace
+
+`python manage.py seed_showcase` creates a course with learners, assignments and
+submissions, then grades it with the configured judges. Set
+`SHOWCASE_ADMIN_PASSWORD` and `SHOWCASE_MEMBER_PASSWORD` first. If a rate limit or a
+restart interrupts it, run it again and it continues.

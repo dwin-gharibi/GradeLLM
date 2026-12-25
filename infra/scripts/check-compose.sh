@@ -15,3 +15,7 @@ check_compose
 for overlay in observability visual litellm minio; do
   check_compose -f "docker-compose.$overlay.yml"
 done
+
+export GRADELLM_DOMAIN=grading.example DJANGO_SECRET_KEY=validation POSTGRES_PASSWORD=validation
+printf 'Checking Compose configuration docker-compose.coolify.yml\n'
+docker compose --env-file /dev/null -f docker-compose.coolify.yml config --quiet

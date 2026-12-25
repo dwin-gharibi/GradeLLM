@@ -1,0 +1,126 @@
+# Production stack for one host behind a proxy that terminates TLS, such as
+# Coolify. Only the proxy reaches the console: no service publishes a port.
+
+x-backend: &backend
+  build:
+    context: .
+    dockerfile: infra/docker/backend.Dockerfile
+  restart: unless-stopped
+  environment: &environment
+    DJANGO_SETTINGS_MODULE: config.settings.prod
+    DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set a random value of at least 50 characters}
+    DJANGO_ALLOWED_HOSTS: ${GRADELLM_DOMAIN:?Set the public hostname},api,localhost,127.0.0.1
+    DJANGO_CSRF_TRUSTED_ORIGINS: https://${GRADELLM_DOMAIN}
+    CORS_ALLOWED_ORIGINS: https://${GRADELLM_DOMAIN}
+    GRADELLM_CONSOLE_URL: https://${GRADELLM_DOMAIN}
+    DATABASE_URL: postgres://gradellm:${POSTGRES_PASSWORD:?Set a URL-safe database password}@postgres:5432/gradellm
+    CELERY_BROKER_URL: redis://redis:6379/0
+    CELERY_RESULT_BACKEND: redis://redis:6379/1
+    REDIS_URL: redis://redis:6379/2
+    GRADELLM_ALLOW_LOCAL_STORAGE: "1"
+    GRADELLM_ALLOW_REGISTRATION: ${GRADELLM_ALLOW_REGISTRATION:-false}
+    GRADELLM_ALLOW_PASSWORD_RESET: ${GRADELLM_ALLOW_PASSWORD_RESET:-false}
+    GRADELLM_SANDBOX_PROVIDER: none
+    GRADELLM_DEFAULT_JUDGES: ${GRADELLM_DEFAULT_JUDGES:-heuristic}
+    GRADELLM_AGENTIC_JUDGES: ${GRADELLM_AGENTIC_JUDGES:-}
+    OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+  volumes: [media:/app/mediafiles]
+  depends_on: &stores
+    postgres: {condition: service_healthy}
+    redis: {condition: service_healthy}
+
+x-worker: &worker
+  <<: *backend
+  depends_on:
+    <<: *stores
+    api: {condition: service_healthy}
+  healthcheck:
+    test: ["CMD", "python", "-m", "gradellm.core.healthcheck", "worker"]
+    interval: 10s
+    timeout: 5s
+    start_period: 60s
+    retries: 5
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: gradellm
+      POSTGRES_DB: gradellm
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: [postgres-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "gradellm", "-d", "gradellm"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes: [redis-data:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
+  api:
+    <<: *backend
+    command: >-
+      sh -c "python manage.py migrate --noinput &&
+      exec gunicorn config.wsgi:application --bind 0.0.0.0:8000
+      --workers 2 --threads 4 --worker-class gthread --worker-tmp-dir /dev/shm
+      --timeout 120 --graceful-timeout 30 --error-logfile -"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/api/v1/health/ready/"]
+      interval: 10s
+      timeout: 5s
+      start_period: 180s
+      retries: 6
+
+  worker:
+    <<: *worker
+    environment:
+      <<: *environment
+      GRADELLM_WORKER_POOL: general
+      GRADELLM_WORKER_HEARTBEAT_FILE: /tmp/worker.heartbeat
+    command: celery -A config.celery worker --loglevel=info --queues=default,evaluation,grader,integrations,exports --concurrency=2
+
+  worker-runner:
+    <<: *worker
+    environment:
+      <<: *environment
+      GRADELLM_WORKER_POOL: runner
+      GRADELLM_WORKER_HEARTBEAT_FILE: /tmp/worker.heartbeat
+    command: celery -A config.celery worker --loglevel=info --queues=runner,agent --concurrency=1 --max-tasks-per-child=25
+
+  beat:
+    <<: *worker
+    command: celery -A config.celery beat --loglevel=info --scheduler django_celery_beat.schedulers:DatabaseScheduler
+    healthcheck:
+      test: ["CMD", "python", "-m", "gradellm.core.healthcheck", "beat"]
+      interval: 30s
+      timeout: 25s
+      start_period: 60s
+      retries: 5
+
+  frontend:
+    build:
+      context: .
+      dockerfile: infra/docker/frontend.Dockerfile
+    restart: unless-stopped
+    environment:
+      API_UPSTREAM: http://api:8000
+      TRUST_PROXY_HEADERS: "true"
+      PUBLIC_PROTO: https
+    expose: ["3000"]
+    depends_on:
+      api: {condition: service_healthy}
+
+volumes:
+  postgres-data:
+  redis-data:
+  media:
