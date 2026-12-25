@@ -1,5 +1,5 @@
 # Default ownership for sensitive paths
-/SECURITY.md @mahajialirezaei
-/backend/gradellm/api/ @mahajialirezaei
-/infra/ @mahajialirezaei
-/.github/ @mahajialirezaei
+/SECURITY.md @dwin-gharibi @mahajialirezaei
+/backend/gradellm/api/ @dwin-gharibi @mahajialirezaei
+/infra/ @dwin-gharibi @mahajialirezaei
+/.github/ @dwin-gharibi @mahajialirezaei

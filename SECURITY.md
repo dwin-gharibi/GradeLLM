@@ -6,7 +6,7 @@ Please report security vulnerabilities **privately** to the maintainers rather t
 
 ### Private Disclosure Channels
 
-- **GitHub Security Advisories (primary)**: Submit a private report at <https://github.com/mahajialirezaei/GradeLLM/security/advisories/new>.
+- **GitHub Security Advisories (primary)**: Submit a private report at <https://github.com/dwin-gharibi/GradeLLM/security/advisories/new>.
 - **Machine-readable policy (`security.txt`)**: Served at `/.well-known/security.txt` (RFC 9116), sourced from `frontend/public/.well-known/security.txt`.
 - **Self-hosted deployments**: Operators running their own instance should replace the contact URL in `frontend/public/.well-known/security.txt` with their own monitored security inbox or advisory form.
 
